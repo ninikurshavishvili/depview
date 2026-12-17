@@ -13,6 +13,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     case severalProjects(path: String, names: [String])
     case unreadableProject(path: String)
     case derivedDataNotFound(path: String)
+    case unreadablePodfileLock(path: String)
 
     public var message: String {
         switch self {
@@ -27,6 +28,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .severalProjects(let path, let names): "\(path) has several Xcode projects: \(names.joined(separator: ", "))."
         case .unreadableProject(let path): "Couldn't read \(path)."
         case .derivedDataNotFound(let path): "No resolved packages in \(path)."
+        case .unreadablePodfileLock(let path): "Couldn't read \(path) as a Podfile.lock."
         }
     }
 
@@ -48,6 +50,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .unreadableProject: "Check that Xcode can open it, then try again."
         case .derivedDataNotFound:
             "Pass the folder you gave xcodebuild -derivedDataPath, after its packages are resolved."
+        case .unreadablePodfileLock:
+            "Pass the Podfile.lock that pod install writes next to the Podfile. If there isn't one, run pod install."
         }
     }
 
@@ -56,7 +60,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     public var exitCode: Int32 {
         switch self {
         case .folderNotFound, .noPackageManifest, .packageNotFound, .cannotWriteFile, .noProject,
-             .severalProjects, .unreadableProject, .derivedDataNotFound:
+             .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock:
             1
         case .swiftNotFound, .swiftCommandFailed, .unreadableOutput:
             2
