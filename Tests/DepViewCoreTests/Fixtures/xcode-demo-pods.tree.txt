@@ -1,0 +1,18 @@
+Demo  13 packages (4 pods, 9 Swift packages) · 7 direct · 5 levels
+├── swift-dependencies 1.17.2   +4
+│   ├── combine-schedulers 1.2.2
+│   │   ├── swift-concurrency-extras 1.4.3
+│   │   └── swift-issue-reporting 2.1.2
+│   ├── swift-clocks 1.1.1
+│   │   └── ↑ swift-concurrency-extras, swift-issue-reporting
+│   └── ↑ swift-concurrency-extras, swift-issue-reporting
+├── Feature
+│   └── ↑ swift-dependencies
+├── Settings                    +1
+│   ├── Logging
+│   └── ↑ Feature
+├── Tools
+├── Alamofire 5.8.1 pod
+├── GoogleUtilities 7.12.0 pod  +1
+│   └── PromisesObjC 2.3.1 pod
+└── Kingfisher 7.10.2 pod

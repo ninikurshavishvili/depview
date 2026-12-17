@@ -1,0 +1,186 @@
+{
+  "packages" : [
+    {
+      "dependencies" : [
+        "swift-dependencies",
+        "feature",
+        "settings",
+        "tools",
+        "Alamofire",
+        "GoogleUtilities",
+        "Kingfisher"
+      ],
+      "id" : "demo.xcworkspace",
+      "license" : null,
+      "name" : "Demo",
+      "pin" : null,
+      "source" : null,
+      "url" : "$PROJECT/Demo.xcworkspace",
+      "version" : null
+    },
+    {
+      "dependencies" : [
+        "combine-schedulers",
+        "swift-clocks",
+        "swift-concurrency-extras",
+        "swift-issue-reporting"
+      ],
+      "id" : "swift-dependencies",
+      "license" : null,
+      "name" : "swift-dependencies",
+      "pin" : "release",
+      "source" : "spm",
+      "url" : "https://github.com/pointfreeco/swift-dependencies",
+      "version" : "1.17.2"
+    },
+    {
+      "dependencies" : [
+        "swift-concurrency-extras",
+        "swift-issue-reporting"
+      ],
+      "id" : "combine-schedulers",
+      "license" : null,
+      "name" : "combine-schedulers",
+      "pin" : "release",
+      "source" : "spm",
+      "url" : "https://github.com/pointfreeco/combine-schedulers",
+      "version" : "1.2.2"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "swift-concurrency-extras",
+      "license" : null,
+      "name" : "swift-concurrency-extras",
+      "pin" : "release",
+      "source" : "spm",
+      "url" : "https://github.com/pointfreeco/swift-concurrency-extras",
+      "version" : "1.4.3"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "swift-issue-reporting",
+      "license" : null,
+      "name" : "swift-issue-reporting",
+      "pin" : "release",
+      "source" : "spm",
+      "url" : "https://github.com/pointfreeco/swift-issue-reporting",
+      "version" : "2.1.2"
+    },
+    {
+      "dependencies" : [
+        "swift-concurrency-extras",
+        "swift-issue-reporting"
+      ],
+      "id" : "swift-clocks",
+      "license" : null,
+      "name" : "swift-clocks",
+      "pin" : "release",
+      "source" : "spm",
+      "url" : "https://github.com/pointfreeco/swift-clocks",
+      "version" : "1.1.1"
+    },
+    {
+      "dependencies" : [
+        "swift-dependencies"
+      ],
+      "id" : "feature",
+      "license" : null,
+      "name" : "Feature",
+      "pin" : null,
+      "source" : "spm",
+      "url" : "$PROJECT/Packages/Feature",
+      "version" : null
+    },
+    {
+      "dependencies" : [
+        "feature",
+        "logging"
+      ],
+      "id" : "settings",
+      "license" : null,
+      "name" : "Settings",
+      "pin" : null,
+      "source" : "spm",
+      "url" : "$PROJECT/Packages/Settings",
+      "version" : null
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "logging",
+      "license" : null,
+      "name" : "Logging",
+      "pin" : null,
+      "source" : "spm",
+      "url" : "$PROJECT/Packages/Logging",
+      "version" : null
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "tools",
+      "license" : null,
+      "name" : "Tools",
+      "pin" : null,
+      "source" : "spm",
+      "url" : "$PROJECT/Tools",
+      "version" : null
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "Alamofire",
+      "license" : null,
+      "name" : "Alamofire",
+      "pin" : "release",
+      "source" : "pod",
+      "url" : null,
+      "version" : "5.8.1"
+    },
+    {
+      "dependencies" : [
+        "PromisesObjC"
+      ],
+      "id" : "GoogleUtilities",
+      "license" : null,
+      "name" : "GoogleUtilities",
+      "pin" : "release",
+      "source" : "pod",
+      "url" : null,
+      "version" : "7.12.0"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "PromisesObjC",
+      "license" : null,
+      "name" : "PromisesObjC",
+      "pin" : "release",
+      "source" : "pod",
+      "url" : null,
+      "version" : "2.3.1"
+    },
+    {
+      "dependencies" : [
+
+      ],
+      "id" : "Kingfisher",
+      "license" : null,
+      "name" : "Kingfisher",
+      "pin" : "release",
+      "source" : "pod",
+      "url" : null,
+      "version" : "7.10.2"
+    }
+  ],
+  "root" : "demo.xcworkspace",
+  "schemaVersion" : 1
+}

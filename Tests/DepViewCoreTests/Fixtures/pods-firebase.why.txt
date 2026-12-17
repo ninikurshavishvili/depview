@@ -1,0 +1,10 @@
+GoogleUtilities 7.12.0 pod
+Pulled in by 6 paths, and every one goes through Firebase.
+Used directly by FirebaseAnalytics, FirebaseCore, GoogleAppMeasurement and FirebaseCrashlytics.
+
+  MyApp → Firebase → FirebaseAnalytics → GoogleUtilities
+  MyApp → Firebase → FirebaseCore → GoogleUtilities
+  MyApp → Firebase → FirebaseCrashlytics → GoogleUtilities
+  MyApp → Firebase → FirebaseAnalytics → FirebaseCore → GoogleUtilities
+  MyApp → Firebase → FirebaseAnalytics → GoogleAppMeasurement → GoogleUtilities
+  …and 1 more. Pass --all to list them.

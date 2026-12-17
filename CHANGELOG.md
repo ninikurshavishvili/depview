@@ -4,9 +4,17 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+## 1.2.0 (2026-12-17)
+
 ### Added
 
-- depview's core reads `Podfile.lock`, with no Ruby or CocoaPods needed: pods with their versions and dependencies, subspecs grouped under their pod, and local, branch, commit and tag pins. The commands don't show pods yet.
+- CocoaPods: depview reads `Podfile.lock`, with no Ruby or CocoaPods needed: pods with their versions and dependencies, subspecs grouped under their pod, and local, branch, commit and tag pins.
+- A `Podfile.lock` next to an `.xcworkspace` or `.xcodeproj` puts the pods in the same graph as the Swift packages. A folder with only a `Podfile.lock`, or the path to one, shows just the pods.
+- `tree` tags each pod with a dim `pod`, and its summary counts pods and Swift packages apart: `13 packages (4 pods, 9 Swift packages)`.
+- `--subspecs` shows each subspec, like `Firebase/Analytics`, on its own.
+- `why` works on pods, and suggests pod names too.
+- `stats` adds a `Sources` line for projects with pods, and reads pod licenses from `Pods/<Name>/`. Its JSON gains `pods`.
+- The JSON export gains `source`: `spm` or `pod`, and `null` for the project itself. `schemaVersion` stays 1.
 - `docs/`, the source of truth for CocoaPods support and `depview migrate`:
   - `docs/README.md`: the docs index, the order of precedence and the identifiers.
   - `docs/PRODUCT_REQUIREMENTS.md`: what depview does today, the CocoaPods goal, and the `FR-` and `NFR-` requirements.
@@ -19,7 +27,8 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ### Changed
 
-- The README has a banner, badges, and screenshots recorded with vhs from the tapes in `Assets/tapes`.
+- A CocoaPods workspace without a `Podfile.lock` warns that its pods aren't shown and says to run `pod install`, instead of saying CocoaPods support is coming.
+- The README has a banner, badges, screenshots recorded with vhs from the tapes in `Assets/tapes`, and a CocoaPods section.
 
 ## 1.1.0 (2026-11-03)
 

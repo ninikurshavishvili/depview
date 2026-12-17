@@ -54,6 +54,10 @@ public struct TreeRenderer: Sendable {
                     text += " " + (style.version(child.node) ?? version)
                     width += 1 + version.count
                 }
+                if child.node.isPod {
+                    text += " " + style.dim("pod")
+                    width += 4
+                }
                 lines.append(Line(text: text, width: width, weight: dominators.onlyThrough(child.node.id)))
                 draw(child, prefix: prefix + (isLast ? "    " : "│   "))
             }
@@ -73,11 +77,20 @@ public struct TreeRenderer: Sendable {
         }.joined(separator: "\n")
     }
 
-    /// E.g. "31 packages · 16 direct · 9 levels · 1 on a branch".
+    /// E.g. "31 packages · 16 direct · 9 levels · 1 on a branch", or with pods
+    /// "23 packages (14 pods, 9 Swift packages) · …".
     private func summary(_ graph: DependencyGraph) -> String {
         let stats = GraphStats(graph: graph)
         guard stats.packages > 0 else { return "no dependencies" }
-        var parts = [counted(stats.packages, "package"), "\(stats.direct) direct", counted(stats.maxDepth, "level")]
+        let packages: String
+        switch stats.pods {
+        case nil: packages = counted(stats.packages, "package")
+        case stats.packages: packages = counted(stats.packages, "pod")
+        case let pods?:
+            packages = counted(stats.packages, "package")
+                + " (\(counted(pods, "pod")), \(counted(stats.packages - pods, "Swift package")))"
+        }
+        var parts = [packages, "\(stats.direct) direct", counted(stats.maxDepth, "level")]
         if !stats.onBranch.isEmpty { parts.append("\(stats.onBranch.count) on a branch") }
         if !stats.onCommit.isEmpty { parts.append("\(stats.onCommit.count) on a commit") }
         return parts.joined(separator: " · ")

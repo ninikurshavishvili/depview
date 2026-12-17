@@ -3,6 +3,14 @@ public enum Pin: String, Codable, Sendable {
     case release, branch, commit
 }
 
+/// The package manager a package comes from.
+public enum PackageSource: String, Codable, Sendable {
+    /// Swift Package Manager.
+    case spm
+    /// CocoaPods: a pod from a Podfile.lock.
+    case cocoapods = "pod"
+}
+
 /// One package in a dependency graph.
 public struct DependencyNode: Hashable, Sendable {
     public let id: String          // SPM identity, e.g. "swift-syntax"
@@ -18,6 +26,8 @@ public struct DependencyNode: Hashable, Sendable {
     public var commit: String? = nil
     /// The license's SPDX id, e.g. "MIT", from the package's license file. nil when unknown.
     public var license: String? = nil
+    /// Where the package comes from: Swift Package Manager unless a loader says otherwise.
+    public var source: PackageSource = .spm
 }
 
 extension DependencyNode {
@@ -33,6 +43,9 @@ extension DependencyNode {
         case .release, nil: return version
         }
     }
+
+    /// True for a pod, false for a Swift package.
+    public var isPod: Bool { source == .cocoapods }
 
     /// True when the package follows a branch or a commit instead of a release.
     var isUnreleased: Bool { pin == .branch || pin == .commit }

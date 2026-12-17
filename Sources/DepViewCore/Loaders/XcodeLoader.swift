@@ -10,6 +10,8 @@ public struct XcodeLoader: GraphLoader {
     /// Where to look for DerivedData folders instead of Xcode's location. Tests set it.
     var derivedDataRoot: URL?
     var manifestReader: any ManifestReader = DumpPackageReader()
+    /// For the pods in a Podfile.lock next to the project: show each subspec on its own.
+    public var keepsSubspecs = false
 
     public init(derivedData: URL? = nil) {
         self.derivedData = derivedData
@@ -28,13 +30,11 @@ public struct XcodeLoader: GraphLoader {
         let projectFiles: [URL]
         var packageFolders: [URL] = []
         let resolvedFile: URL
+        var usesCocoaPods = false
         if project.pathExtension == "xcworkspace" {
             let members = try XcodeProjectFile.projects(inWorkspace: project)
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
-            if members.contains(where: { $0.lastPathComponent == "Pods.xcodeproj" }) {
-                warnings.append("This workspace also uses CocoaPods. Pods aren't shown yet; "
-                                + "support for them is planned for depview 1.1.")
-            }
+            usesCocoaPods = members.contains { $0.lastPathComponent == "Pods.xcodeproj" }
             projectFiles = members.filter { $0.lastPathComponent != "Pods.xcodeproj" }
             packageFolders = try XcodeProjectFile.packageFolders(inWorkspace: project)
             resolvedFile = project.appendingPathComponent("xcshareddata/swiftpm/Package.resolved")
@@ -134,13 +134,37 @@ public struct XcodeLoader: GraphLoader {
             return !linkedProducts.isDisjoint(with: manifest.products)
         }
 
+        // Pods from the Podfile.lock next to the project join the app's packages.
+        var directPods: [String] = []
+        let lockFile = project.deletingLastPathComponent().appendingPathComponent("Podfile.lock")
+        if FileManager.default.fileExists(atPath: lockFile.path) {
+            directPods = Self.merge(try PodsLoader(keepsSubspecs: keepsSubspecs).load(from: lockFile), into: &nodes)
+        } else if usesCocoaPods {
+            warnings.append("This workspace uses CocoaPods, but there's no Podfile.lock next to it, "
+                            + "so pods aren't shown. Run pod install, then try again.")
+        }
+
         // "retrace.xcodeproj" can't clash with a package identity, even one named like the app.
         let rootID = project.lastPathComponent.lowercased()
         nodes[rootID] = DependencyNode(id: rootID, name: name, version: nil, url: project.path,
-                                       children: appUses.map(\.identity))
+                                       children: appUses.map(\.identity) + directPods)
         // Leave out packages the app doesn't reach, so why and stats never find them.
         let reachable = Set(DependencyGraph(rootID: rootID, nodes: nodes).reachableNodes().map(\.id))
         return (DependencyGraph(rootID: rootID, nodes: nodes.filter { reachable.contains($0.key) }), warnings)
+    }
+
+    /// Adds the pods in `pods` to `nodes`, and returns the ids of the ones the project uses
+    /// directly. A pod whose id is already a package's, like "nanopb" from both while an app
+    /// moves to SwiftPM, gets "pod:" in front of its id, so both stay; its name stays the same.
+    static func merge(_ pods: DependencyGraph, into nodes: inout [String: DependencyNode]) -> [String] {
+        let taken = Set(nodes.keys)
+        func id(_ pod: String) -> String { taken.contains(pod) ? "pod:" + pod : pod }
+        for (podID, pod) in pods.nodes where podID != pods.rootID {
+            nodes[id(podID)] = DependencyNode(id: id(podID), name: pod.name, version: pod.version, url: pod.url,
+                                              children: pod.children.map(id), pin: pod.pin, commit: pod.commit,
+                                              license: pod.license, source: pod.source)
+        }
+        return (pods.nodes[pods.rootID]?.children ?? []).map(id)
     }
 
     /// Packages in workspace-state.json in the project's DerivedData folder,

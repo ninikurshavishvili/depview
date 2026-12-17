@@ -16,6 +16,7 @@ struct SPMLoaderTests {
         #expect(parser.version == "1.8.2")
         #expect(parser.url == "https://github.com/apple/swift-argument-parser")
         #expect(parser.children.isEmpty)
+        #expect(parser.source == .spm)
     }
 
     @Test func sharedDependencyBecomesOneNode() throws {

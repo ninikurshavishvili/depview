@@ -4,24 +4,30 @@ import Foundation
 
 /// The project that every command reads.
 struct ProjectOptions: ParsableArguments {
-    @Argument(help: "Folder with Package.swift, an .xcodeproj or an .xcworkspace.")
+    @Argument(help: "Folder with Package.swift, an .xcodeproj, an .xcworkspace or a Podfile.lock.")
     var path: String = "."
 
     @Option(help: ArgumentHelp("Xcode projects only: the DerivedData folder, if you built with xcodebuild -derivedDataPath.",
                                valueName: "folder"))
     var derivedData: String?
 
+    @Flag(help: "For pods: show each subspec, like Firebase/Analytics, on its own instead of under its pod.")
+    var subspecs = false
+
     func loadGraph() throws -> DependencyGraph {
         switch try ProjectDetector.detect(URL(fileURLWithPath: path)) {
         case .swiftPackage(let folder):
             return try SPMLoader().load(from: folder)
         case .xcode(let project):
-            let loader = XcodeLoader(derivedData: derivedData.map { URL(fileURLWithPath: $0) })
+            var loader = XcodeLoader(derivedData: derivedData.map { URL(fileURLWithPath: $0) })
+            loader.keepsSubspecs = subspecs
             let (graph, warnings) = try loader.loadWithWarnings(from: project)
             for warning in warnings {
                 FileHandle.standardError.write(Data("Warning: \(warning)\n".utf8))
             }
             return graph
+        case .cocoaPods(let lockFile):
+            return try PodsLoader(keepsSubspecs: subspecs).load(from: lockFile)
         }
     }
 }

@@ -12,7 +12,8 @@ public struct JSONRenderer: Sendable {
         let document = Document(schemaVersion: Self.schemaVersion,
                                 root: graph.rootID,
                                 packages: graph.reachableNodes().map { node in
-                                    Package(node, dependencies: node.children.filter { graph.nodes[$0] != nil })
+                                    Package(node, isRoot: node.id == graph.rootID,
+                                            dependencies: node.children.filter { graph.nodes[$0] != nil })
                                 })
         return String(decoding: try JSONEncoder.depview.encode(document), as: UTF8.self)
     }
@@ -31,15 +32,18 @@ public struct JSONRenderer: Sendable {
         let pin: Pin?
         let url: String?
         let license: String?
+        /// "pod" or "spm"; null for the root, the project itself.
+        let source: PackageSource?
         let dependencies: [String]
 
-        init(_ node: DependencyNode, dependencies: [String]) {
+        init(_ node: DependencyNode, isRoot: Bool, dependencies: [String]) {
             id = node.id
             name = node.name
             version = node.version
             pin = node.pin
             url = node.url
             license = node.license
+            source = isRoot ? nil : node.source
             self.dependencies = dependencies
         }
 
@@ -52,11 +56,12 @@ public struct JSONRenderer: Sendable {
             try container.encode(pin, forKey: .pin)
             try container.encode(url, forKey: .url)
             try container.encode(license, forKey: .license)
+            try container.encode(source, forKey: .source)
             try container.encode(dependencies, forKey: .dependencies)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, name, version, pin, url, license, dependencies
+            case id, name, version, pin, url, license, source, dependencies
         }
     }
 }

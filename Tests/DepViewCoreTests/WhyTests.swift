@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DepViewCore
 
@@ -54,6 +55,31 @@ struct WhyTests {
         let graph = try SPMLoader.parse(fixture("spm-medium"))
         #expect(throws: DepViewError.packageNotFound(name: "swift-clock", suggestions: ["swift-clocks"])) {
             try WhyQuery().run("swift-clock", in: graph)
+        }
+    }
+
+    // Four pods use GoogleUtilities directly, all of them under Firebase.
+    @Test func podReachedThroughOtherPods() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try fixture("pods-firebase", withExtension: "lock").write(to: folder.appendingPathComponent("Podfile.lock"))
+        let graph = try PodsLoader().load(from: folder)
+        let result = try WhyQuery().run("googleutilities", in: graph)
+        #expect(result.package.isPod)
+        #expect(result.through.map(\.name) == ["Firebase"])
+        try expectSnapshot(WhyRenderer().render(result).replacingOccurrences(of: folder.lastPathComponent, with: "MyApp"),
+                           named: "pods-firebase.why.txt")
+    }
+
+    @Test func unknownPodSuggestsPodsIgnoringCase() throws {
+        let graph = DependencyGraph(rootID: "podfile.lock", nodes: [
+            "podfile.lock": DependencyNode(id: "podfile.lock", name: "App", version: nil, url: nil,
+                                           children: ["GoogleUtilities"]),
+            "GoogleUtilities": DependencyNode(id: "GoogleUtilities", name: "GoogleUtilities", version: "7.12.0",
+                                              url: nil, children: [], source: .cocoapods),
+        ])
+        #expect(throws: DepViewError.packageNotFound(name: "google", suggestions: ["GoogleUtilities"])) {
+            try WhyQuery().run("google", in: graph)
         }
     }
 

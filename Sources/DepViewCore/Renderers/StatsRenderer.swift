@@ -13,6 +13,10 @@ public enum StatsRenderer: Sendable {
             : "\(stats.direct) direct, \(stats.transitive) through other packages"))
         row("From", [(stats.local, "local"), (stats.downloaded, "downloaded")]
             .filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", "))
+        if let pods = stats.pods {
+            row("Sources", "\(pods) \(pods == 1 ? "pod" : "pods"), \(stats.packages - pods) Swift "
+                + (stats.packages - pods == 1 ? "package" : "packages"))
+        }
         row("Max depth", "\(stats.maxDepth)")
         if let shared = stats.mostShared {
             let usedBy = shared.packages.count == 1 ? "used by" : "each used by"

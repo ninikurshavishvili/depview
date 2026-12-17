@@ -9,6 +9,9 @@ public struct GraphStats: Equatable, Codable, Sendable {
     /// Packages in a folder on this Mac, like an app's own modules, and downloaded ones.
     public let local: Int
     public let downloaded: Int
+    /// How many of the packages are pods. nil when none are, so a project without
+    /// CocoaPods gets the same JSON as before.
+    public let pods: Int?
     /// Steps in the longest chain from the root, e.g. 2 for App → A → B.
     public let maxDepth: Int
     /// The packages with the most direct dependents. nil when no package has more than one.
@@ -49,6 +52,8 @@ public struct GraphStats: Equatable, Codable, Sendable {
         transitive = packages - direct
         local = reachable.filter(\.isLocal).count
         downloaded = packages - local
+        let podCount = reachable.filter(\.isPod).count
+        pods = podCount > 0 ? podCount : nil
 
         var memo: [String: Int] = [:]
         var visiting: Set<String> = []

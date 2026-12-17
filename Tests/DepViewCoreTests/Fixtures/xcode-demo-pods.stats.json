@@ -1,0 +1,41 @@
+{
+  "direct" : 7,
+  "downloaded" : 9,
+  "heaviest" : [
+    {
+      "bringsIn" : 4,
+      "package" : "swift-dependencies"
+    },
+    {
+      "bringsIn" : 1,
+      "package" : "GoogleUtilities"
+    },
+    {
+      "bringsIn" : 1,
+      "package" : "Settings"
+    }
+  ],
+  "licenses" : {
+    "MIT" : 1,
+    "unknown" : 8
+  },
+  "local" : 4,
+  "maxDepth" : 5,
+  "mostShared" : {
+    "packages" : [
+      "swift-concurrency-extras",
+      "swift-issue-reporting"
+    ],
+    "usedBy" : 3
+  },
+  "onBranch" : [
+
+  ],
+  "onCommit" : [
+
+  ],
+  "packages" : 13,
+  "pods" : 4,
+  "project" : "Demo",
+  "transitive" : 6
+}

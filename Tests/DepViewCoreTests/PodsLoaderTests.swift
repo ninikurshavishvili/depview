@@ -32,6 +32,9 @@ struct PodsLoaderTests {
         #expect(alamofire.version == "5.8.1")
         #expect(alamofire.pin == .release)
         #expect(!alamofire.isLocal)
+        #expect(alamofire.isPod)
+        // The root is the project, not a pod.
+        #expect(!root.isPod)
         #expect(graph.nodes["AlamofireImage"]?.children == ["Alamofire"])
     }
 
@@ -150,6 +153,17 @@ struct PodsLoaderTests {
         #expect(graph.nodes["Firebase/Core"]?.children == ["Firebase/CoreOnly", "FirebaseAnalytics"])
         #expect(graph.nodes["Firebase"] == nil)
         #expect(graph.nodes.count == 15)  // the 14 entries in PODS, and the root
+    }
+
+    @Test func licensesComeFromThePodsFolder() throws {
+        let folder = try project("pods-firebase")
+        defer { remove(folder) }
+        let core = folder.appendingPathComponent("Pods/FirebaseCore")
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try Data("Apache License\nVersion 2.0, January 2004".utf8).write(to: core.appendingPathComponent("LICENSE"))
+        let graph = try PodsLoader().load(from: folder)
+        #expect(graph.nodes["FirebaseCore"]?.license == "Apache-2.0")
+        #expect(graph.nodes["PromisesObjC"]?.license == nil)
     }
 
     @Test func aFileThatIsntALockFileThrows() throws {

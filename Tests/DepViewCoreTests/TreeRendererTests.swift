@@ -92,6 +92,23 @@ struct TreeRendererTests {
         #expect(output.contains("Kit \u{1B}[33mbranch main\u{1B}[0m"))
     }
 
+    @Test func podsHaveADimTagAndTheirOwnCount() {
+        var graph = makeGraph(root: "app", edges: ["app": ["Alamofire", "swift-log"], "Alamofire": [], "swift-log": []])
+        graph.nodes["Alamofire"]?.source = .cocoapods
+        #expect(TreeRenderer().render(graph) == """
+            app  2 packages (1 pod, 1 Swift package) · 2 direct · 1 level
+            ├── Alamofire pod
+            └── swift-log
+            """)
+        #expect(TreeRenderer(style: .ansi).render(graph).contains("Alamofire \u{1B}[2mpod\u{1B}[0m"))
+    }
+
+    @Test func onlyPodsAreCountedAsPods() {
+        var graph = makeGraph(root: "app", edges: ["app": ["Alamofire"], "Alamofire": []])
+        graph.nodes["Alamofire"]?.source = .cocoapods
+        #expect(TreeRenderer().render(graph).hasPrefix("app  1 pod · 1 direct · 1 level"))
+    }
+
     @Test func plainStyleHasNoEscapeCodes() throws {
         let graph = try SPMLoader.parse(fixture("spm-medium"))
         #expect(!TreeRenderer(style: .plain).render(graph).contains("\u{1B}"))
