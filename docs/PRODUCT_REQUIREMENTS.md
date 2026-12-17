@@ -83,8 +83,8 @@ new pods and versions on **December 2, 2026**.
 
 | Status | Meaning | Next step depview prints |
 | --- | --- | --- |
-| **Ready** | The pod's repository has `Package.swift` in a release at or after the pod's locked version, or the mapping file names a released Swift package | "Add <url>, product <name>, from <version>" |
-| **Partial** | SwiftPM support exists but only on a branch, in a version newer than a major bump, or without every subspec | What is missing |
+| **Ready** | The pod's repository has `Package.swift` in a release at or after the pod's locked version, or the mapping file names a released Swift package, or the pod only comes in through Ready pods | "Add <url>, product <name>, from <version>", or nothing to add when it comes with another pod |
+| **Partial** | SwiftPM support exists but only on a branch, in a version newer than a major bump, or without every subspec; or the pod only comes in through pods that are Partial | What is missing |
 | **No SwiftPM** | Repository found, no `Package.swift`, no mapping entry | "Ask upstream, use a fork, or replace" + link to issues |
 | **Local** | `:path` pod in your own repository | "Add a Package.swift to <path>" |
 | **Abandoned** | Repository archived, or no push for 24 months, and no SwiftPM | "Replace it" |
