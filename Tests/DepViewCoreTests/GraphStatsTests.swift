@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DepViewCore
 
@@ -113,6 +114,32 @@ struct GraphStatsTests {
 
     @Test func rendersNoDependencies() {
         #expect(StatsRenderer.text(GraphStats(graph: makeGraph(root: "a", edges: ["a": []]))) == "a\nNo dependencies.")
+    }
+
+    // Alamofire's copy in Pods/ has an MIT license; the other pods have none there.
+    @Test func countsPodsAndTheirLicenses() throws {
+        let demo = try DemoProject(workspace: true, pods: true)
+        defer { demo.remove() }
+        let alamofire = demo.folder.appendingPathComponent("Pods/Alamofire")
+        try FileManager.default.createDirectory(at: alamofire, withIntermediateDirectories: true)
+        try Data("The MIT License\n\nPermission is hereby granted, free of charge".utf8)
+            .write(to: alamofire.appendingPathComponent("LICENSE"))
+        var loader = XcodeLoader()
+        loader.derivedDataRoot = demo.derivedDataRoot
+        loader.manifestReader = FakeManifests()
+        let stats = GraphStats(graph: try loader.load(from: demo.project))
+
+        #expect(stats.pods == 4)
+        #expect(stats.packages == 13)
+        #expect(stats.licenses == ["MIT": 1, "unknown": 8])  // the 9 downloaded; 4 are local
+        #expect(StatsRenderer.text(stats).contains("Sources       4 pods, 9 Swift packages\n"))
+        try expectSnapshot(StatsRenderer.json(stats), named: "xcode-demo-pods.stats.json")
+    }
+
+    @Test func noPodsMeansNoSourcesLine() throws {
+        let stats = GraphStats(graph: try SPMLoader.parse(fixture("spm-medium")))
+        #expect(stats.pods == nil)
+        #expect(!StatsRenderer.text(stats).contains("Sources"))
     }
 
     @Test func rendersJSON() throws {

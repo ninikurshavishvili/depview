@@ -26,6 +26,9 @@ public struct PodsLoader: GraphLoader {
 
     private func graph(of lock: PodfileLock, lockFile: URL) -> DependencyGraph {
         let folder = lockFile.deletingLastPathComponent()
+        // Licenses come from the copies pod install puts in Pods/, when that folder is there.
+        let podsFolder = folder.appendingPathComponent("Pods")
+        let readsLicenses = FileManager.default.fileExists(atPath: podsFolder.path)
         let names = Set(lock.pods.map(\.name))
         // With subspecs apart, a dependency on a pod that has subspecs, like "Firebase",
         // means the subspecs pod install resolved for it.
@@ -39,8 +42,12 @@ public struct PodsLoader: GraphLoader {
         for pod in lock.pods {
             // Subspecs make one node for their pod, whose children are what they need from other pods.
             let id = keepsSubspecs ? pod.name : podName(of: pod.name)
+            let isNew = nodes[id] == nil
             var node = nodes[id] ?? node(named: id, version: pod.version,
                                          source: lock.externalSources[podName(of: pod.name)], in: folder)
+            if isNew, readsLicenses, !node.isLocal {
+                node.license = LicenseFile.license(inPackageAt: podsFolder.appendingPathComponent(podName(of: pod.name)))
+            }
             node.children += pod.dependencies.flatMap(ids(for:)).filter { $0 != id }
             nodes[id] = node
         }
