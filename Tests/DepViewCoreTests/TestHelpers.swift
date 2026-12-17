@@ -20,7 +20,7 @@ func temporaryFolder() throws -> URL {
 /// Packages/Settings, a folder dragged into the project. Packages/Logging is a folder too,
 /// but no target links it; only Settings uses it. The workspace also lists a Tools package
 /// folder. When `resolved`, Demo also gets a DerivedData folder like the one Xcode makes,
-/// with empty checkouts.
+/// with empty checkouts. With `pods`, Demo has the Podfile.lock in Fixtures/xcode-demo-pods.lock.
 struct DemoProject {
     let folder: URL
     let isWorkspace: Bool
@@ -29,7 +29,7 @@ struct DemoProject {
     var derivedDataRoot: URL { folder.appendingPathComponent("DerivedData") }
     var derivedData: URL { derivedDataRoot.appendingPathComponent("Demo-fixturehash") }
 
-    init(resolved: Bool = true, workspace: Bool = false) throws {
+    init(resolved: Bool = true, workspace: Bool = false, pods: Bool = false) throws {
         let fileManager = FileManager.default
         folder = try temporaryFolder()
         isWorkspace = workspace
@@ -75,6 +75,9 @@ struct DemoProject {
             try fileManager.createDirectory(at: swiftpm, withIntermediateDirectories: true)
         }
         try fixture("xcode-resolved-v3").write(to: swiftpm.appendingPathComponent("Package.resolved"))
+        if pods {
+            try fixture("xcode-demo-pods", withExtension: "lock").write(to: folder.appendingPathComponent("Podfile.lock"))
+        }
 
         guard resolved else { return }
         let sourcePackages = derivedData.appendingPathComponent("SourcePackages")

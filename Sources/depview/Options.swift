@@ -11,7 +11,7 @@ struct ProjectOptions: ParsableArguments {
                                valueName: "folder"))
     var derivedData: String?
 
-    @Flag(help: "CocoaPods only: show each subspec, like Firebase/Analytics, on its own instead of under its pod.")
+    @Flag(help: "For pods: show each subspec, like Firebase/Analytics, on its own instead of under its pod.")
     var subspecs = false
 
     func loadGraph() throws -> DependencyGraph {
@@ -19,7 +19,8 @@ struct ProjectOptions: ParsableArguments {
         case .swiftPackage(let folder):
             return try SPMLoader().load(from: folder)
         case .xcode(let project):
-            let loader = XcodeLoader(derivedData: derivedData.map { URL(fileURLWithPath: $0) })
+            var loader = XcodeLoader(derivedData: derivedData.map { URL(fileURLWithPath: $0) })
+            loader.keepsSubspecs = subspecs
             let (graph, warnings) = try loader.loadWithWarnings(from: project)
             for warning in warnings {
                 FileHandle.standardError.write(Data("Warning: \(warning)\n".utf8))

@@ -117,7 +117,62 @@ struct XcodeLoaderTests {
         #expect(graph.nodes[graph.rootID]?.children == ["swift-dependencies", "feature", "settings", "tools"])
         #expect(graph.nodes.count == 10)
         #expect(graph.nodes["swift-dependencies"]?.version == "1.17.2")
+        #expect(warnings == ["This workspace uses CocoaPods, but there's no Podfile.lock next to it, "
+                             + "so pods aren't shown. Run pod install, then try again."])
+    }
+
+    @Test func podsJoinTheWorkspacesPackages() throws {
+        let demo = try DemoProject(workspace: true, pods: true)
+        defer { demo.remove() }
+        let (graph, warnings) = try makeLoader(demo).loadWithWarnings(from: demo.project)
+        #expect(warnings.isEmpty)
+        #expect(graph.nodes[graph.rootID]?.children == [
+            "swift-dependencies", "feature", "settings", "tools", "Alamofire", "GoogleUtilities", "Kingfisher",
+        ])
+        #expect(graph.nodes.count == 14)  // the 10 without pods, and 4 pods
+        #expect(graph.nodes["Alamofire"]?.isPod == true)
+        #expect(graph.nodes["swift-dependencies"]?.isPod == false)
+        #expect(graph.nodes["GoogleUtilities"]?.children == ["PromisesObjC"])
+    }
+
+    @Test func podsKeepTheirSubspecsWhenAsked() throws {
+        let demo = try DemoProject(workspace: true, pods: true)
+        defer { demo.remove() }
+        var loader = makeLoader(demo)
+        loader.keepsSubspecs = true
+        let graph = try loader.load(from: demo.project)
+        #expect(graph.nodes["GoogleUtilities/Logger"]?.children == ["GoogleUtilities/Environment"])
+        #expect(graph.nodes["GoogleUtilities"] == nil)
+    }
+
+    // The packages Xcode hasn't downloaded still get their warning; the pods show anyway.
+    @Test func podsShowWhenPackagesArentResolved() throws {
+        let demo = try DemoProject(resolved: false, workspace: true, pods: true)
+        defer { demo.remove() }
+        let (graph, warnings) = try makeLoader(demo).loadWithWarnings(from: demo.project)
+        #expect(graph.nodes["Kingfisher"]?.version == "7.10.2")
         #expect(warnings.count == 1)
-        #expect(warnings.first?.contains("CocoaPods") == true)
+        #expect(warnings.first?.contains("Xcode hasn't downloaded Demo's packages yet") == true)
+    }
+
+    @Test func aPodWithAPackagesIDGetsItsOwn() {
+        var nodes = ["app.xcodeproj": DependencyNode(id: "app.xcodeproj", name: "App", version: nil, url: nil,
+                                                     children: ["nanopb"]),
+                     "nanopb": DependencyNode(id: "nanopb", name: "nanopb", version: "2.30910.0", url: nil, children: [])]
+        let pods = DependencyGraph(rootID: "podfile.lock", nodes: [
+            "podfile.lock": DependencyNode(id: "podfile.lock", name: "App", version: nil, url: nil,
+                                           children: ["FirebaseCore", "nanopb"]),
+            "FirebaseCore": DependencyNode(id: "FirebaseCore", name: "FirebaseCore", version: "10.18.0", url: nil,
+                                           children: ["nanopb"], source: .cocoapods),
+            "nanopb": DependencyNode(id: "nanopb", name: "nanopb", version: "2.30909.1", url: nil, children: [],
+                                     source: .cocoapods),
+        ])
+        let direct = XcodeLoader.merge(pods, into: &nodes)
+        #expect(direct == ["FirebaseCore", "pod:nanopb"])
+        #expect(nodes["FirebaseCore"]?.children == ["pod:nanopb"])
+        #expect(nodes["pod:nanopb"]?.name == "nanopb")
+        #expect(nodes["pod:nanopb"]?.version == "2.30909.1")
+        #expect(nodes["nanopb"]?.version == "2.30910.0")
+        #expect(nodes["podfile.lock"] == nil)
     }
 }
