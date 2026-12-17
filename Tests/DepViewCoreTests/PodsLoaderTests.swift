@@ -32,6 +32,9 @@ struct PodsLoaderTests {
         #expect(alamofire.version == "5.8.1")
         #expect(alamofire.pin == .release)
         #expect(!alamofire.isLocal)
+        #expect(alamofire.isPod)
+        // The root is the project, not a pod.
+        #expect(!root.isPod)
         #expect(graph.nodes["AlamofireImage"]?.children == ["Alamofire"])
     }
 

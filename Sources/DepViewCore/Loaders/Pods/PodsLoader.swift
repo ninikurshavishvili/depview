@@ -63,7 +63,8 @@ public struct PodsLoader: GraphLoader {
     private func node(named name: String, version: String, source: PodfileLock.Source?,
                       in folder: URL) -> DependencyNode {
         func node(version: String?, url: String?, pin: Pin?, commit: String? = nil) -> DependencyNode {
-            DependencyNode(id: name, name: name, version: version, url: url, children: [], pin: pin, commit: commit)
+            DependencyNode(id: name, name: name, version: version, url: url, children: [], pin: pin, commit: commit,
+                           source: .cocoapods)
         }
         switch source {
         case nil, .other:
