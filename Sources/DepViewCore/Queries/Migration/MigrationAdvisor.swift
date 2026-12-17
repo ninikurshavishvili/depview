@@ -27,13 +27,54 @@ public struct MigrationReport: Equatable, Sendable {
     public var readyCount: Int { items.filter { $0.status == .ready }.count }
 }
 
-/// Decides each pod's `MigrationStatus` from the lock file and depview's mapping table.
-/// Pure: it reads no files and uses no network, so every rule is tested offline.
+/// What depview found out about a pod's repository, for a pod the mapping table doesn't
+/// cover. The online checks fill these in; offline there are none.
+public struct PodFacts: Equatable, Sendable {
+    /// Whether the repository has a Swift package.
+    public enum SwiftPackage: Equatable, Sendable {
+        /// No Package.swift.
+        case none
+        /// A Package.swift from this release on.
+        case release(String)
+        /// A Package.swift on the default branch, but in no release yet.
+        case defaultBranchOnly
+    }
+
+    public var repositoryURL: String?
+    /// nil when depview couldn't tell.
+    public var swiftPackage: SwiftPackage?
+    /// The package's products for the pod; the pod's own name when empty.
+    public var products: [String]
+    public var isArchived: Bool
+    public var lastPush: Date?
+    /// Why depview couldn't tell, like "offline" or "GitHub's rate limit".
+    public var unknownReason: String?
+
+    public init(repositoryURL: String? = nil, swiftPackage: SwiftPackage? = nil, products: [String] = [],
+                isArchived: Bool = false, lastPush: Date? = nil, unknownReason: String? = nil) {
+        self.repositoryURL = repositoryURL
+        self.swiftPackage = swiftPackage
+        self.products = products
+        self.isArchived = isArchived
+        self.lastPush = lastPush
+        self.unknownReason = unknownReason
+    }
+}
+
+/// Decides each pod's `MigrationStatus` from the lock file, depview's mapping table and
+/// any facts about the pods' repositories. Pure: it reads no files and uses no network,
+/// so every rule is tested offline.
 public struct MigrationAdvisor: Sendable {
     public var mapping: MappingTable
+    /// Facts by pod name. The mapping table wins over them.
+    public var facts: [String: PodFacts]
+    /// Today, to tell how long ago a repository last changed.
+    public var now: Date
 
-    public init(mapping: MappingTable) {
+    public init(mapping: MappingTable, facts: [String: PodFacts] = [:], now: Date = Date()) {
         self.mapping = mapping
+        self.facts = facts
+        self.now = now
     }
 
     /// A report for the pods in `pods`, a graph from `PodsLoader(keepsSubspecs: true)`:
@@ -134,6 +175,7 @@ public struct MigrationAdvisor: Sendable {
         let entries = names.map { ($0, mapping.entry(for: $0)) }
         let known = entries.compactMap(\.1)
         guard !known.isEmpty else {
+            if let facts = facts[pod.name] { return itemFromFacts(facts, for: pod) }
             return item(pod, .unknown, reason: "Not in depview's list, and not checked online",
                         nextStep: "Look for a Package.swift in its repository.")
         }
@@ -174,6 +216,47 @@ public struct MigrationAdvisor: Sendable {
         let from = [locked, minVersion].compactMap { $0 }.max().map { ", from \($0)" } ?? ""
         return item(pod, .ready, reason: "\(Self.display(url)), \(Self.productsText(products))", url: url,
                     products: products, nextStep: withNotes(Self.capitalized(add) + from + "."))
+    }
+
+    /// A pod's status from what depview found out about its repository.
+    private func itemFromFacts(_ facts: PodFacts, for pod: Pod) -> MigrationItem {
+        let shown = facts.repositoryURL.map(Self.display)
+        let products = facts.products.isEmpty ? [pod.name] : facts.products
+        switch facts.swiftPackage {
+        case .release(let version)?:
+            guard let url = facts.repositoryURL else { break }
+            return versioned(pod, url: url, products: products, minVersion: PodVersion(version), notes: [])
+        case .defaultBranchOnly?:
+            guard let url = facts.repositoryURL, let shown else { break }
+            return item(pod, .partial, reason: "Swift package only on its default branch, not in a release",
+                        url: url, products: products,
+                        nextStep: "Ask upstream for a release with it, or add \(shown) on a branch.")
+        case .none?:
+            if let reason = abandonment(facts) {
+                return item(pod, .abandoned, reason: reason, url: facts.repositoryURL, nextStep: "Replace it.")
+            }
+            let issues = shown.flatMap { $0.hasPrefix("github.com/") ? " Issues: \($0)/issues" : nil } ?? ""
+            return item(pod, .noSwiftPM, reason: shown ?? "No Swift package", url: facts.repositoryURL,
+                        nextStep: "Ask upstream, use a fork, or replace it." + issues)
+        case nil:
+            break
+        }
+        return item(pod, .unknown, reason: facts.unknownReason ?? "Couldn't check its repository",
+                    url: facts.repositoryURL,
+                    nextStep: "Look for a Package.swift in \(shown ?? "its repository").")
+    }
+
+    /// Why a repository without a Swift package counts as abandoned, or nil: archived, or
+    /// no change in 24 months.
+    private func abandonment(_ facts: PodFacts) -> String? {
+        let onGitHub = facts.repositoryURL.map { Self.display($0).hasPrefix("github.com/") } ?? false
+        if facts.isArchived { return "archived\(onGitHub ? " on GitHub" : ""), no Swift package" }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        guard let lastPush = facts.lastPush,
+              let cutoff = calendar.date(byAdding: .month, value: -24, to: now), lastPush < cutoff else { return nil }
+        let month = calendar.dateComponents([.year, .month], from: lastPush)
+        return String(format: "no changes since %04d-%02d, no Swift package", month.year ?? 0, month.month ?? 0)
     }
 
     private func comesWith(_ pod: Pod, ancestors: [String], status: MigrationStatus) -> MigrationItem {

@@ -167,6 +167,88 @@ struct MigrationAdvisorTests {
         #expect(report.items.count == 1)
     }
 
+    // MARK: Facts about a repository, for pods the table doesn't cover
+
+    /// 1 March 2026, noon UTC.
+    private static let now = Date(timeIntervalSince1970: 1_772_366_400)
+    private static let legacyKit = "https://github.com/acme/LegacyKit"
+
+    private func legacyKit(_ facts: PodFacts, table: MappingTable = Self.table) throws -> MigrationItem {
+        let folder = try podsProject("migrate-mixed")
+        defer { removePodsProject(folder) }
+        let advisor = MigrationAdvisor(mapping: table, facts: ["LegacyKit": facts], now: Self.now)
+        return try item("LegacyKit", in: advisor.advise(try PodsLoader(keepsSubspecs: true).load(from: folder)))
+    }
+
+    @Test func repositoryWithoutAPackageIsNoSwiftPM() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: PodFacts.SwiftPackage.none,
+                                          lastPush: Self.now.addingTimeInterval(-86_400 * 30)))
+        #expect(item.status == .noSwiftPM)
+        #expect(item.reason == "github.com/acme/LegacyKit")
+        #expect(item.nextStep == "Ask upstream, use a fork, or replace it. Issues: github.com/acme/LegacyKit/issues")
+    }
+
+    @Test func archivedRepositoryWithoutAPackageIsAbandoned() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: PodFacts.SwiftPackage.none,
+                                          isArchived: true))
+        #expect(item.status == .abandoned)
+        #expect(item.reason == "archived on GitHub, no Swift package")
+        #expect(item.nextStep == "Replace it.")
+    }
+
+    // 24 months before 1 March 2026 is 1 March 2024.
+    @Test(arguments: [(1_709_164_800.0, MigrationStatus.abandoned), (1_709_337_600.0, MigrationStatus.noSwiftPM)])
+    func repositoryUnchangedFor24MonthsIsAbandoned(lastPush: TimeInterval, status: MigrationStatus) throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: PodFacts.SwiftPackage.none,
+                                          lastPush: Date(timeIntervalSince1970: lastPush)))
+        #expect(item.status == status)
+        if status == .abandoned {
+            #expect(item.reason == "no changes since 2024-02, no Swift package")
+        }
+    }
+
+    @Test func packageInARepositoryReleaseIsReady() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0")))
+        #expect(item.status == .ready)
+        #expect(item.products == ["LegacyKit"])
+        #expect(item.nextStep == "Add github.com/acme/LegacyKit, product LegacyKit, from 1.4.0.")
+    }
+
+    @Test func packageInALaterMajorReleaseIsPartial() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("2.0.0"),
+                                          products: ["Legacy"]))
+        #expect(item.status == .partial)
+        #expect(item.nextStep == "Plan the 1 → 2 upgrade, then add github.com/acme/LegacyKit, product Legacy, from 2.0.0.")
+    }
+
+    @Test func packageOnlyOnTheDefaultBranchIsPartial() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .defaultBranchOnly))
+        #expect(item.status == .partial)
+        #expect(item.reason == "Swift package only on its default branch, not in a release")
+        #expect(item.nextStep == "Ask upstream for a release with it, or add github.com/acme/LegacyKit on a branch.")
+    }
+
+    @Test func factsThatCouldntBeCheckedAreUnknownWithTheReason() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, unknownReason: "GitHub's rate limit"))
+        #expect(item.status == .unknown)
+        #expect(item.reason == "GitHub's rate limit")
+        #expect(item.nextStep == "Look for a Package.swift in github.com/acme/LegacyKit.")
+    }
+
+    // The reviewed table is more reliable than a repository check.
+    @Test func theTableWinsOverFacts() throws {
+        let table = MappingTable(Array(Self.table.entries.values) + [
+            MappingEntry(pod: "LegacyKit", packageURL: "https://github.com/acme/LegacyKit-SPM", products: ["LegacyKit"],
+                         sourceLink: "https://github.com/acme/LegacyKit-SPM/blob/1.0.0/Package.swift"),
+        ])
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: PodFacts.SwiftPackage.none),
+                                 table: table)
+        #expect(item.status == .ready)
+        #expect(item.packageURL == "https://github.com/acme/LegacyKit-SPM")
+    }
+
+    // MARK: Wording
+
     @Test(arguments: [
         ("/Users/dev/App/../MyLib", "/Users/dev/App", "../MyLib"),
         ("/Users/dev/App/Modules/Kit", "/Users/dev/App", "Modules/Kit"),
