@@ -15,6 +15,24 @@ func temporaryFolder() throws -> URL {
     return folder
 }
 
+/// A MyApp folder in a temporary folder, with `text` as its Podfile.lock.
+func podsProject(lockFile text: String) throws -> URL {
+    let folder = try temporaryFolder().appendingPathComponent("MyApp")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try Data(text.utf8).write(to: folder.appendingPathComponent("Podfile.lock"))
+    return folder
+}
+
+/// A MyApp folder whose Podfile.lock is `Fixtures/<name>.lock`.
+func podsProject(_ name: String) throws -> URL {
+    try podsProject(lockFile: try lockFile(name))
+}
+
+/// Deletes a folder from `podsProject`, with the temporary folder around it.
+func removePodsProject(_ project: URL) {
+    try? FileManager.default.removeItem(at: project.deletingLastPathComponent())
+}
+
 /// A throwaway Demo app in a temporary folder, built from the xcode-* fixtures. Demo uses
 /// swift-dependencies and two local packages: Packages/Feature, a package reference, and
 /// Packages/Settings, a folder dragged into the project. Packages/Logging is a folder too,
