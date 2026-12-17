@@ -4,6 +4,12 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+### Added
+
+- `depview migrate` tells, for each pod in `Podfile.lock`, whether it can move to Swift Package Manager: Ready, Partial, Local or Unknown, grouped with the worst first, each with what to do next. `--markdown` prints a table for an issue, `--json` prints it for scripts, and `--verbose` adds next steps for ready pods.
+- The answers come from a list of 38 entries for widely used pods and Firebase subspecs, compiled into depview, each with a link to the `Package.swift` that proves it. `migrate` doesn't use the network yet, so pods that aren't in the list are Unknown.
+- A pod that only comes in through ready pods, like FirebaseCore through Firebase, is ready too, with nothing to add.
+
 ## 1.2.0 (2026-12-17)
 
 ### Added

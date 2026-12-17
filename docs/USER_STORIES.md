@@ -12,7 +12,7 @@ Testing test, named in the task.
 | M0 | Docs and `CLAUDE.md` in the repo | — | — | Done |
 | M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Done |
 | M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Done |
-| M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Backlog |
+| M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Done |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | — | Backlog |
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Backlog |
 | M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
@@ -127,11 +127,11 @@ Requirements: `FR-09`, `FR-10`, `FR-14`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-15 | `Resources/pod-spm-map.json` schema + loader | `MappingTableTests` AC1–AC3 | Backlog |
-| T-16 | `MigrationStatus` + `MigrationAdvisor` (pure: lock file + mapping + facts → report) | `MigrationAdvisorTests` per status | Backlog |
-| T-17 | Seed the mapping table with 20–30 widely used pods, **each verified** against the pod's repository with a link. Confirm the CocoaPods CDN layout for podspec JSON at the same time. | AC2 test | Backlog |
-| T-18 | `MigrationRenderer`: text, markdown, JSON | Snapshot fixtures | Backlog |
-| T-19 | `migrate` command with `--offline`, `--markdown`, `--json` | Command smoke test | Backlog |
+| T-15 | `Resources/pod-spm-map.json` schema + loader | `MappingTableTests` AC1–AC3, `PodVersionTests` | Done |
+| T-16 | `MigrationStatus` + `MigrationAdvisor` (pure: lock file + mapping + facts → report) | `MigrationAdvisorTests` per status, `MigrationStatusTests` | Done |
+| T-17 | Seed the mapping table with 20–30 widely used pods, **each verified** against the pod's repository with a link. Confirm the CocoaPods CDN layout for podspec JSON at the same time. | AC2 test, `MappingTableTests` on the bundled table | Done |
+| T-18 | `MigrationRenderer`: text, markdown, JSON | Snapshot fixtures, `MigrationRendererTests` | Done |
+| T-19 | `migrate` command with `--offline`, `--markdown`, `--json` | `MigrateCommandTests` (runs the built binary), `ProjectDetectorTests` | Done |
 
 ## M4 — Online checks and CI gate
 
