@@ -1,0 +1,85 @@
+import Foundation
+
+/// Loads the pods of a CocoaPods project from its Podfile.lock, the file pod install
+/// writes next to the Podfile. Needs neither Ruby nor CocoaPods.
+public struct PodsLoader: GraphLoader {
+    public init() {}
+
+    /// `location` is a Podfile.lock, or the folder that holds one. The graph's root is the
+    /// project, named after that folder, and points at the pods in DEPENDENCIES.
+    public func load(from location: URL) throws -> DependencyGraph {
+        var isFolder: ObjCBool = false
+        let file = FileManager.default.fileExists(atPath: location.path, isDirectory: &isFolder) && isFolder.boolValue
+            ? location.appendingPathComponent("Podfile.lock") : location
+        guard let data = try? Data(contentsOf: file), let text = String(data: data, encoding: .utf8),
+              let lock = PodfileLock(text) else {
+            throw DepViewError.unreadablePodfileLock(path: file.path)
+        }
+        return graph(of: lock, lockFile: file)
+    }
+
+    private func graph(of lock: PodfileLock, lockFile: URL) -> DependencyGraph {
+        let folder = lockFile.deletingLastPathComponent()
+        let names = Set(lock.pods.map(\.name))
+        // A dependency on a pod that has subspecs, like "Firebase", means the subspecs
+        // pod install resolved for it.
+        func ids(for dependency: String) -> [String] {
+            names.contains(dependency) ? [dependency] : lock.pods.map(\.name).filter { podName(of: $0) == dependency }
+        }
+
+        var nodes: [String: DependencyNode] = [:]
+        for pod in lock.pods {
+            var node = node(named: pod.name, version: pod.version,
+                            source: lock.externalSources[podName(of: pod.name)], in: folder)
+            node.children = pod.dependencies.flatMap(ids(for:))
+            nodes[pod.name] = node
+        }
+
+        // "podfile.lock" can't clash with a pod's name, as "demo.xcodeproj" can't with a package's.
+        let rootID = lockFile.lastPathComponent.lowercased()
+        nodes[rootID] = DependencyNode(id: rootID, name: folder.lastPathComponent, version: nil, url: folder.path,
+                                       children: lock.directPods.flatMap(ids(for:)))
+        for (id, node) in nodes {
+            let children = node.children.filter { nodes[$0] != nil }
+            nodes[id]?.children = sortedOnce(children)
+        }
+        // Leave out pods the project doesn't reach, so why and stats never find them.
+        let reachable = Set(DependencyGraph(rootID: rootID, nodes: nodes).reachableNodes().map(\.id))
+        return DependencyGraph(rootID: rootID, nodes: nodes.filter { reachable.contains($0.key) })
+    }
+
+    /// A pod's version and pin come from where it's from: the release in PODS for a spec
+    /// repository, no version for a folder, and the branch, tag or commit for a git repository.
+    private func node(named name: String, version: String, source: PodfileLock.Source?,
+                      in folder: URL) -> DependencyNode {
+        func node(version: String?, url: String?, pin: Pin?, commit: String? = nil) -> DependencyNode {
+            DependencyNode(id: name, name: name, version: version, url: url, children: [], pin: pin, commit: commit)
+        }
+        switch source {
+        case nil, .other:
+            return node(version: version, url: nil, pin: .release)
+        case .path(let path):
+            // Like a local Swift package: a folder on this Mac, which isn't pinned.
+            return node(version: nil, url: folder.appendingPathComponent(path).standardizedFileURL.path, pin: nil)
+        case .git(let url, let branch?, _, let commit):
+            return node(version: branch, url: url, pin: .branch, commit: commit)
+        case .git(let url, nil, _?, _):
+            return node(version: version, url: url, pin: .release)
+        case .git(let url, nil, nil, let commit?):
+            return node(version: String(commit.prefix(7)), url: url, pin: .commit, commit: commit)
+        case .git(let url, nil, nil, nil):
+            // No branch, tag or commit recorded: the version in PODS, without guessing a pin.
+            return node(version: version, url: url, pin: nil)
+        }
+    }
+}
+
+/// The pod a subspec belongs to: "Firebase" for "Firebase/Analytics".
+private func podName(of name: String) -> String {
+    String(name.prefix { $0 != "/" })
+}
+
+/// Ids in name order, each once, so the same lock file always gives the same graph.
+private func sortedOnce(_ ids: [String]) -> [String] {
+    Set(ids).sorted { ($0.lowercased(), $0) < ($1.lowercased(), $1) }
+}
