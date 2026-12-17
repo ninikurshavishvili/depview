@@ -110,6 +110,9 @@ struct MappingTableTests {
         ("Alamofire", "https://github.com/Alamofire/Alamofire", ["Alamofire"]),
         ("lottie-ios", "https://github.com/airbnb/lottie-ios", ["Lottie"]),
         ("Charts", "https://github.com/danielgindi/Charts", ["Charts"]),
+        // RxCocoa has no repository of its own; it's a product of the RxSwift package.
+        ("RxCocoa", "https://github.com/ReactiveX/RxSwift", ["RxCocoa"]),
+        ("PromisesObjC", "https://github.com/google/promises", ["FBLPromises"]),
     ])
     func bundledEntries(pod: String, url: String, products: [String]) throws {
         let entry = try #require(try MappingTable.bundled().entry(for: pod))

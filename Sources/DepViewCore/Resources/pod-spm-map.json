@@ -21,6 +21,15 @@
       "notes": "From 5.0.0 the pod and the product are called DGCharts."
     },
     {
+      "pod": "CryptoSwift",
+      "packageURL": "https://github.com/krzyzanowskim/CryptoSwift",
+      "products": [
+        "CryptoSwift"
+      ],
+      "minVersion": "0.7.2",
+      "sourceLink": "https://github.com/krzyzanowskim/CryptoSwift/blob/0.7.2/Package.swift"
+    },
+    {
       "pod": "DGCharts",
       "packageURL": "https://github.com/danielgindi/Charts",
       "products": [
@@ -30,6 +39,15 @@
       "sourceLink": "https://github.com/danielgindi/Charts/blob/5.0.0/Package.swift"
     },
     {
+      "pod": "GoogleSignIn",
+      "packageURL": "https://github.com/google/GoogleSignIn-iOS",
+      "products": [
+        "GoogleSignIn"
+      ],
+      "minVersion": "6.0.0",
+      "sourceLink": "https://github.com/google/GoogleSignIn-iOS/blob/6.0.0/Package.swift"
+    },
+    {
       "pod": "IQKeyboardManagerSwift",
       "packageURL": "https://github.com/hackiftekhar/IQKeyboardManager",
       "products": [
@@ -37,6 +55,15 @@
       ],
       "minVersion": "6.3.0",
       "sourceLink": "https://github.com/hackiftekhar/IQKeyboardManager/blob/v6.3.0/Package.swift"
+    },
+    {
+      "pod": "KeychainAccess",
+      "packageURL": "https://github.com/kishikawakatsumi/KeychainAccess",
+      "products": [
+        "KeychainAccess"
+      ],
+      "minVersion": "3.2.0",
+      "sourceLink": "https://github.com/kishikawakatsumi/KeychainAccess/blob/v3.2.0/Package.swift"
     },
     {
       "pod": "Kingfisher",
@@ -84,6 +111,60 @@
       "sourceLink": "https://github.com/kean/Nuke/blob/7.6/Package.swift"
     },
     {
+      "pod": "PhoneNumberKit",
+      "packageURL": "https://github.com/marmelroy/PhoneNumberKit",
+      "products": [
+        "PhoneNumberKit"
+      ],
+      "minVersion": "2.1.0",
+      "sourceLink": "https://github.com/marmelroy/PhoneNumberKit/blob/2.1.0/Package.swift"
+    },
+    {
+      "pod": "PromisesObjC",
+      "packageURL": "https://github.com/google/promises",
+      "products": [
+        "FBLPromises"
+      ],
+      "minVersion": "1.0.0",
+      "sourceLink": "https://github.com/google/promises/blob/1.0.0/Package.swift"
+    },
+    {
+      "pod": "Realm",
+      "packageURL": "https://github.com/realm/realm-swift",
+      "products": [
+        "Realm"
+      ],
+      "minVersion": "3.17.0",
+      "sourceLink": "https://github.com/realm/realm-swift/blob/v3.17.0/Package.swift"
+    },
+    {
+      "pod": "RealmSwift",
+      "packageURL": "https://github.com/realm/realm-swift",
+      "products": [
+        "RealmSwift"
+      ],
+      "minVersion": "3.17.0",
+      "sourceLink": "https://github.com/realm/realm-swift/blob/v3.17.0/Package.swift"
+    },
+    {
+      "pod": "RxCocoa",
+      "packageURL": "https://github.com/ReactiveX/RxSwift",
+      "products": [
+        "RxCocoa"
+      ],
+      "minVersion": "4.0.0",
+      "sourceLink": "https://github.com/ReactiveX/RxSwift/blob/4.0.0/Package.swift"
+    },
+    {
+      "pod": "RxSwift",
+      "packageURL": "https://github.com/ReactiveX/RxSwift",
+      "products": [
+        "RxSwift"
+      ],
+      "minVersion": "4.0.0",
+      "sourceLink": "https://github.com/ReactiveX/RxSwift/blob/4.0.0/Package.swift"
+    },
+    {
       "pod": "SDWebImage",
       "packageURL": "https://github.com/SDWebImage/SDWebImage",
       "products": [
@@ -91,6 +172,15 @@
       ],
       "minVersion": "5.1.0",
       "sourceLink": "https://github.com/SDWebImage/SDWebImage/blob/5.1.0/Package.swift"
+    },
+    {
+      "pod": "Sentry",
+      "packageURL": "https://github.com/getsentry/sentry-cocoa",
+      "products": [
+        "Sentry"
+      ],
+      "minVersion": "4.4.3",
+      "sourceLink": "https://github.com/getsentry/sentry-cocoa/blob/4.4.3/Package.swift"
     },
     {
       "pod": "SnapKit",
@@ -120,6 +210,15 @@
       "sourceLink": "https://github.com/SVProgressHUD/SVProgressHUD/blob/2.3.0/Package.swift"
     },
     {
+      "pod": "SwiftProtobuf",
+      "packageURL": "https://github.com/apple/swift-protobuf",
+      "products": [
+        "SwiftProtobuf"
+      ],
+      "minVersion": "1.3.0",
+      "sourceLink": "https://github.com/apple/swift-protobuf/blob/1.3.0/Package.swift"
+    },
+    {
       "pod": "SwiftyJSON",
       "packageURL": "https://github.com/SwiftyJSON/SwiftyJSON",
       "products": [
@@ -127,6 +226,15 @@
       ],
       "minVersion": "4.3.0",
       "sourceLink": "https://github.com/SwiftyJSON/SwiftyJSON/blob/4.3.0/Package.swift"
+    },
+    {
+      "pod": "Swinject",
+      "packageURL": "https://github.com/Swinject/Swinject",
+      "products": [
+        "Swinject"
+      ],
+      "minVersion": "2.6.2",
+      "sourceLink": "https://github.com/Swinject/Swinject/blob/2.6.2/Package.swift"
     }
   ]
 }
