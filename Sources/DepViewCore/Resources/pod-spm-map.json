@@ -1,4 +1,132 @@
 {
   "schemaVersion": 1,
-  "pods": []
+  "pods": [
+    {
+      "pod": "Alamofire",
+      "packageURL": "https://github.com/Alamofire/Alamofire",
+      "products": [
+        "Alamofire"
+      ],
+      "minVersion": "4.8.0",
+      "sourceLink": "https://github.com/Alamofire/Alamofire/blob/4.8.0/Package.swift"
+    },
+    {
+      "pod": "Charts",
+      "packageURL": "https://github.com/danielgindi/Charts",
+      "products": [
+        "Charts"
+      ],
+      "minVersion": "3.0.5",
+      "sourceLink": "https://github.com/danielgindi/Charts/blob/v3.0.5/Package.swift",
+      "notes": "From 5.0.0 the pod and the product are called DGCharts."
+    },
+    {
+      "pod": "DGCharts",
+      "packageURL": "https://github.com/danielgindi/Charts",
+      "products": [
+        "DGCharts"
+      ],
+      "minVersion": "5.0.0",
+      "sourceLink": "https://github.com/danielgindi/Charts/blob/5.0.0/Package.swift"
+    },
+    {
+      "pod": "IQKeyboardManagerSwift",
+      "packageURL": "https://github.com/hackiftekhar/IQKeyboardManager",
+      "products": [
+        "IQKeyboardManagerSwift"
+      ],
+      "minVersion": "6.3.0",
+      "sourceLink": "https://github.com/hackiftekhar/IQKeyboardManager/blob/v6.3.0/Package.swift"
+    },
+    {
+      "pod": "Kingfisher",
+      "packageURL": "https://github.com/onevcat/Kingfisher",
+      "products": [
+        "Kingfisher"
+      ],
+      "minVersion": "5.4.0",
+      "sourceLink": "https://github.com/onevcat/Kingfisher/blob/5.4.0/Package.swift"
+    },
+    {
+      "pod": "lottie-ios",
+      "packageURL": "https://github.com/airbnb/lottie-ios",
+      "products": [
+        "Lottie"
+      ],
+      "minVersion": "3.0.4",
+      "sourceLink": "https://github.com/airbnb/lottie-ios/blob/3.0.4/Package.swift"
+    },
+    {
+      "pod": "MBProgressHUD",
+      "packageURL": "https://github.com/matej/MBProgressHUD",
+      "products": [
+        "MBProgressHUD"
+      ],
+      "minVersion": "1.2.0",
+      "sourceLink": "https://github.com/matej/MBProgressHUD/blob/1.2.0/Package.swift"
+    },
+    {
+      "pod": "Moya",
+      "packageURL": "https://github.com/Moya/Moya",
+      "products": [
+        "Moya"
+      ],
+      "minVersion": "10.0.0",
+      "sourceLink": "https://github.com/Moya/Moya/blob/10.0.0/Package.swift"
+    },
+    {
+      "pod": "Nuke",
+      "packageURL": "https://github.com/kean/Nuke",
+      "products": [
+        "Nuke"
+      ],
+      "minVersion": "7.6",
+      "sourceLink": "https://github.com/kean/Nuke/blob/7.6/Package.swift"
+    },
+    {
+      "pod": "SDWebImage",
+      "packageURL": "https://github.com/SDWebImage/SDWebImage",
+      "products": [
+        "SDWebImage"
+      ],
+      "minVersion": "5.1.0",
+      "sourceLink": "https://github.com/SDWebImage/SDWebImage/blob/5.1.0/Package.swift"
+    },
+    {
+      "pod": "SnapKit",
+      "packageURL": "https://github.com/SnapKit/SnapKit",
+      "products": [
+        "SnapKit"
+      ],
+      "minVersion": "4.0.1",
+      "sourceLink": "https://github.com/SnapKit/SnapKit/blob/4.0.1/Package.swift"
+    },
+    {
+      "pod": "Starscream",
+      "packageURL": "https://github.com/daltoniam/Starscream",
+      "products": [
+        "Starscream"
+      ],
+      "minVersion": "3.0.6",
+      "sourceLink": "https://github.com/daltoniam/Starscream/blob/3.0.6/Package.swift"
+    },
+    {
+      "pod": "SVProgressHUD",
+      "packageURL": "https://github.com/SVProgressHUD/SVProgressHUD",
+      "products": [
+        "SVProgressHUD"
+      ],
+      "minVersion": "2.3.0",
+      "sourceLink": "https://github.com/SVProgressHUD/SVProgressHUD/blob/2.3.0/Package.swift"
+    },
+    {
+      "pod": "SwiftyJSON",
+      "packageURL": "https://github.com/SwiftyJSON/SwiftyJSON",
+      "products": [
+        "SwiftyJSON"
+      ],
+      "minVersion": "4.3.0",
+      "sourceLink": "https://github.com/SwiftyJSON/SwiftyJSON/blob/4.3.0/Package.swift"
+    }
+  ]
 }
