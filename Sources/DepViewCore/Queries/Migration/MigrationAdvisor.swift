@@ -123,6 +123,8 @@ public struct MigrationAdvisor: Sendable {
         var isDirect = false
         /// The subspecs the Podfile lists, like "Firebase/Crashlytics".
         var directSubspecs: [String] = []
+        /// The subspecs other pods list, which count for a pod the Podfile doesn't list.
+        var subspecsOthersList = Set<String>()
         /// The pods with a subspec or pod that depends on this one.
         var parents = Set<String>()
 
@@ -149,6 +151,7 @@ public struct MigrationAdvisor: Sendable {
             let parent = podName(of: id)
             for child in node.children where podName(of: child) != parent {
                 pods[podName(of: child)]?.parents.insert(parent)
+                if child.contains("/") { pods[podName(of: child)]?.subspecsOthersList.insert(child) }
             }
         }
         return pods
@@ -175,7 +178,9 @@ public struct MigrationAdvisor: Sendable {
             let path = Self.relativePath(of: pod.node.url ?? "", from: root ?? "")
             return item(pod, .local, reason: path, nextStep: "Add a Package.swift to \(path).")
         }
-        let names = pod.directSubspecs.isEmpty ? [pod.name] : pod.directSubspecs
+        // US-04/AC4: the subspecs the Podfile lists, or for a pod it doesn't list, the ones other pods list.
+        let subspecs = pod.isDirect ? pod.directSubspecs : pod.subspecsOthersList.sorted()
+        let names = subspecs.isEmpty ? [pod.name] : subspecs
         let entries = names.map { ($0, mapping.entry(for: $0)) }
         let known = entries.compactMap(\.1)
         guard !known.isEmpty else {

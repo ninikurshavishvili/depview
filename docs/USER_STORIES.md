@@ -107,7 +107,7 @@ Requirements: `FR-11`
 | AC1 | The mapping file | Loaded | Every entry has `pod`, `packageURL`, `products`, `sourceLink` (proof) and optional `minVersion`, `notes` |
 | AC2 | An entry without `sourceLink` | Tests run | A test fails |
 | AC3 | A subspec pod (`Firebase/Analytics`) | Looked up | Maps to the package product for that subspec when listed |
-| AC4 | A pod used through subspecs the Podfile lists (`Firebase/Crashlytics`) | Looked up | Only those subspecs count; subspecs they pull in (`Firebase/CoreOnly`) don't |
+| AC4 | A pod used through subspecs the Podfile lists (`Firebase/Crashlytics`) | Looked up | Only those subspecs count; subspecs they pull in (`Firebase/CoreOnly`) don't. For a pod the Podfile doesn't list, the subspecs other pods list count |
 
 ### US-05 Migration report
 

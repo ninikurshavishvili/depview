@@ -125,6 +125,47 @@ struct MigrationAdvisorTests {
         #expect(try item("FirebaseCore", in: report).status == .unknown)
     }
 
+    // US-04/AC4: for a pod the Podfile doesn't list, the subspecs other pods list count, the way
+    // React Native's RNFB pods bring in Firebase/Crashlytics.
+    @Test func forAPodThePodfileDoesntListTheSubspecsOtherPodsListCount() throws {
+        let lockFile = """
+            PODS:
+              - Firebase/CoreOnly (10.18.0):
+                - FirebaseCore (= 10.18.0)
+              - Firebase/Crashlytics (10.18.0):
+                - Firebase/CoreOnly
+                - FirebaseCrashlytics (~> 10.18.0)
+              - FirebaseCore (10.18.0)
+              - FirebaseCrashlytics (10.18.0):
+                - FirebaseCore (~> 10.5)
+              - RNFBCrashlytics (18.0.0):
+                - Firebase/Crashlytics (= 10.18.0)
+
+            DEPENDENCIES:
+              - RNFBCrashlytics (from `../node_modules/rnfb`)
+
+            SPEC REPOS:
+              trunk:
+                - Firebase
+                - FirebaseCore
+                - FirebaseCrashlytics
+
+            EXTERNAL SOURCES:
+              RNFBCrashlytics:
+                :path: "../node_modules/rnfb"
+
+            COCOAPODS: 1.15.2
+
+            """
+        let folder = try podsProject(lockFile: lockFile)
+        defer { removePodsProject(folder) }
+        let report = MigrationAdvisor(mapping: MappingTable.forTests).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        let firebase = try item("Firebase", in: report)
+        #expect(firebase.status == .ready)
+        #expect(firebase.products == ["FirebaseCrashlytics"])
+        #expect(try item("RNFBCrashlytics", in: report).status == .local)
+    }
+
     // A subspec the table doesn't list makes the pod Unknown; the listed ones still show.
     @Test func subspecTheTableDoesntListIsUnknown() throws {
         let lockFile = try lockFile("migrate-mixed").replacingOccurrences(
