@@ -121,8 +121,35 @@ struct PodsLoaderTests {
                 :path: "."
             """)
         defer { remove(folder) }
-        let graph = try PodsLoader().load(from: folder)
+        let graph = try PodsLoader(keepsSubspecs: true).load(from: folder)
         #expect(graph.nodes["App"]?.children == ["Kit/Core", "Kit/UI"])
+    }
+
+    // Firebase/Analytics needs Firebase/Core, which needs FirebaseAnalytics: only that last
+    // one is another pod.
+    @Test func subspecsShowAsTheirPod() throws {
+        let folder = try project("pods-firebase")
+        defer { remove(folder) }
+        let graph = try PodsLoader().load(from: folder)
+
+        #expect(graph.nodes[graph.rootID]?.children == ["Firebase"])
+        let firebase = try #require(graph.nodes["Firebase"])
+        #expect(firebase.version == "10.18.0")
+        #expect(firebase.children == ["FirebaseAnalytics", "FirebaseCore", "FirebaseCrashlytics"])
+        #expect(graph.nodes["FirebaseAnalytics"]?.children == ["FirebaseCore", "GoogleAppMeasurement", "GoogleUtilities"])
+        #expect(graph.nodes["GoogleUtilities"]?.children == ["PromisesObjC"])
+        #expect(graph.nodes.keys.allSatisfy { !$0.contains("/") })
+    }
+
+    @Test func keepsSubspecsApartWhenAsked() throws {
+        let folder = try project("pods-firebase")
+        defer { remove(folder) }
+        let graph = try PodsLoader(keepsSubspecs: true).load(from: folder)
+
+        #expect(graph.nodes[graph.rootID]?.children == ["Firebase/Analytics", "Firebase/Crashlytics"])
+        #expect(graph.nodes["Firebase/Core"]?.children == ["Firebase/CoreOnly", "FirebaseAnalytics"])
+        #expect(graph.nodes["Firebase"] == nil)
+        #expect(graph.nodes.count == 15)  // the 14 entries in PODS, and the root
     }
 
     @Test func aFileThatIsntALockFileThrows() throws {

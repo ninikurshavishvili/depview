@@ -3,7 +3,13 @@ import Foundation
 /// Loads the pods of a CocoaPods project from its Podfile.lock, the file pod install
 /// writes next to the Podfile. Needs neither Ruby nor CocoaPods.
 public struct PodsLoader: GraphLoader {
-    public init() {}
+    /// Shows each subspec, like Firebase/Analytics, as its own package. Off by default:
+    /// subspecs are parts of one pod, so they show as that pod.
+    public var keepsSubspecs: Bool
+
+    public init(keepsSubspecs: Bool = false) {
+        self.keepsSubspecs = keepsSubspecs
+    }
 
     /// `location` is a Podfile.lock, or the folder that holds one. The graph's root is the
     /// project, named after that folder, and points at the pods in DEPENDENCIES.
@@ -21,18 +27,22 @@ public struct PodsLoader: GraphLoader {
     private func graph(of lock: PodfileLock, lockFile: URL) -> DependencyGraph {
         let folder = lockFile.deletingLastPathComponent()
         let names = Set(lock.pods.map(\.name))
-        // A dependency on a pod that has subspecs, like "Firebase", means the subspecs
-        // pod install resolved for it.
+        // With subspecs apart, a dependency on a pod that has subspecs, like "Firebase",
+        // means the subspecs pod install resolved for it.
         func ids(for dependency: String) -> [String] {
-            names.contains(dependency) ? [dependency] : lock.pods.map(\.name).filter { podName(of: $0) == dependency }
+            guard keepsSubspecs else { return [podName(of: dependency)] }
+            return names.contains(dependency)
+                ? [dependency] : lock.pods.map(\.name).filter { podName(of: $0) == dependency }
         }
 
         var nodes: [String: DependencyNode] = [:]
         for pod in lock.pods {
-            var node = node(named: pod.name, version: pod.version,
-                            source: lock.externalSources[podName(of: pod.name)], in: folder)
-            node.children = pod.dependencies.flatMap(ids(for:))
-            nodes[pod.name] = node
+            // Subspecs make one node for their pod, whose children are what they need from other pods.
+            let id = keepsSubspecs ? pod.name : podName(of: pod.name)
+            var node = nodes[id] ?? node(named: id, version: pod.version,
+                                         source: lock.externalSources[podName(of: pod.name)], in: folder)
+            node.children += pod.dependencies.flatMap(ids(for:)).filter { $0 != id }
+            nodes[id] = node
         }
 
         // "podfile.lock" can't clash with a pod's name, as "demo.xcodeproj" can't with a package's.
