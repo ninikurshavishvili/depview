@@ -6,16 +6,25 @@ public enum Project: Equatable, Sendable {
     case swiftPackage(URL)
     /// An .xcodeproj or .xcworkspace.
     case xcode(URL)
+    /// A Podfile.lock with no Xcode project next to it: pods only.
+    case cocoaPods(URL)
 }
 
 public enum ProjectDetector: Sendable {
     /// Package.swift wins over an Xcode project in the same folder, and a workspace
     /// wins over a project, because the workspace holds Package.resolved (e.g. with CocoaPods).
+    /// A Podfile.lock alone is read when there's neither, or when it's the path given.
     public static func detect(_ url: URL) throws -> Project {
         if url.lastPathComponent == "Package.swift" {
             return try detect(url.deletingLastPathComponent())
         }
         let fileManager = FileManager.default
+        if url.lastPathComponent == "Podfile.lock" {
+            guard fileManager.fileExists(atPath: url.path) else {
+                throw DepViewError.unreadablePodfileLock(path: url.path)
+            }
+            return .cocoaPods(url)
+        }
         var isFolder: ObjCBool = false
         guard fileManager.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else {
             throw DepViewError.folderNotFound(path: url.path)
@@ -38,6 +47,10 @@ public enum ProjectDetector: Sendable {
             if matches.count > 1 {
                 throw DepViewError.severalProjects(path: url.path, names: matches.map(\.lastPathComponent))
             }
+        }
+        let lockFile = url.appendingPathComponent("Podfile.lock")
+        if fileManager.fileExists(atPath: lockFile.path) {
+            return .cocoaPods(lockFile)
         }
         throw DepViewError.noProject(path: url.path)
     }

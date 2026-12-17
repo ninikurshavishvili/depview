@@ -4,12 +4,15 @@ import Foundation
 
 /// The project that every command reads.
 struct ProjectOptions: ParsableArguments {
-    @Argument(help: "Folder with Package.swift, an .xcodeproj or an .xcworkspace.")
+    @Argument(help: "Folder with Package.swift, an .xcodeproj, an .xcworkspace or a Podfile.lock.")
     var path: String = "."
 
     @Option(help: ArgumentHelp("Xcode projects only: the DerivedData folder, if you built with xcodebuild -derivedDataPath.",
                                valueName: "folder"))
     var derivedData: String?
+
+    @Flag(help: "CocoaPods only: show each subspec, like Firebase/Analytics, on its own instead of under its pod.")
+    var subspecs = false
 
     func loadGraph() throws -> DependencyGraph {
         switch try ProjectDetector.detect(URL(fileURLWithPath: path)) {
@@ -22,6 +25,8 @@ struct ProjectOptions: ParsableArguments {
                 FileHandle.standardError.write(Data("Warning: \(warning)\n".utf8))
             }
             return graph
+        case .cocoaPods(let lockFile):
+            return try PodsLoader(keepsSubspecs: subspecs).load(from: lockFile)
         }
     }
 }

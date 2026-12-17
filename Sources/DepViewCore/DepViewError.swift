@@ -44,7 +44,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
             "Run depview tree to see every package's name."
         case .packageNotFound(_, let suggestions): "Did you mean \(suggestions.joined(separator: ", "))?"
         case .cannotWriteFile: "Check that the folder exists and that you can write to it."
-        case .noProject: "Pass a folder with Package.swift, an .xcodeproj or an .xcworkspace."
+        case .noProject: "Pass a folder with Package.swift, an .xcodeproj, an .xcworkspace or a Podfile.lock."
         case .severalProjects(let path, let names):
             "Pass the one you want, e.g. \(URL(fileURLWithPath: path).appendingPathComponent(names[0]).path)"
         case .unreadableProject: "Check that Xcode can open it, then try again."
