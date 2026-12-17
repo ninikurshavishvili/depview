@@ -32,6 +32,7 @@ Xcode shows your packages as a flat list. **depview** shows who depends on whom,
 - **A tree you can read.** Each package is printed once, repeats fold into a `↑` line, and `+N` shows how many packages each dependency brings in on its own.
 - **Xcode projects too.** It reads `.xcodeproj` and `.xcworkspace` files, local packages included, without building or changing anything.
 - **CocoaPods too.** It reads `Podfile.lock`, so an app moving from CocoaPods to SwiftPM sees its pods and its Swift packages in one graph.
+- **A migration plan.** `depview migrate` tells, for each pod, whether it can move to Swift Package Manager, and what to do next.
 - **A health check.** Licenses from each package's license file, the heaviest dependencies, and packages that follow a branch instead of a release.
 - **Export.** Mermaid, Graphviz DOT or JSON, for docs, diagrams and CI.
 - **Made for scripts.** JSON output, `NO_COLOR` support, clear exit codes, and every error comes with a hint.
@@ -84,6 +85,7 @@ Every command takes the project as its last argument: a folder with `Package.swi
 | [`depview why <package>`](#why) | Why is this package here, and where do I remove it? |
 | [`depview stats`](#stats) | How big is the graph, which licenses are in it, and what should I watch out for? |
 | [`depview export`](#export) | Can I get the graph as a diagram or as JSON? |
+| [`depview migrate`](#migrate) | Which pods can move to Swift Package Manager, and what do I do about the others? |
 
 ### tree
 
@@ -138,6 +140,47 @@ This is Ice Cubes' graph, drawn by Graphviz from `depview export --format dot`. 
 The JSON lists every package once with its version, how that version was chosen (`release`, `branch` or `commit`), its URL, license, `source` (`spm` or `pod`) and dependencies.
 
 GitHub draws Mermaid diagrams in Markdown files, so you can paste the output into a README between ` ```mermaid ` fences.
+
+### migrate
+
+Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager. Pods are grouped by status, the worst first, and every pod that isn't ready says what to do next. This is the report for the lock file in depview's tests:
+
+```text
+MyApp: 9 of 12 pods can move to Swift Package Manager now.
+
+~ Partial (1)
+  Moya 9.0.0                   Swift package from 10.0.0 (major update)
+                               → Plan the 9 → 10 upgrade, then add
+                                 github.com/Moya/Moya, product Moya, from
+                                 10.0.0.
+⌂ Local (1)
+  MyLib                        ../MyLib
+                               → Add a Package.swift to ../MyLib.
+? Unknown (1)
+  LegacyKit 1.4.0              Not in depview's list, and not checked online
+                               → Look for a Package.swift in its repository.
+✓ Ready (9)
+  Alamofire 5.8.1              github.com/Alamofire/Alamofire, product Alamofire
+  Charts 3.0.4                 github.com/danielgindi/Charts, product Charts
+  Firebase 10.18.0             github.com/firebase/firebase-ios-sdk, product
+                               FirebaseCrashlytics
+  FirebaseCore 10.18.0         comes with Firebase
+  …
+```
+
+| Status | Means |
+|---|---|
+| `✓ Ready` | Add the Swift package now: its URL, product and version are in the report. A pod that only comes in through ready pods, like FirebaseCore through Firebase, comes with their packages, so there's nothing to add. |
+| `~ Partial` | There's a Swift package, but only after a major update, or without every subspec you use. |
+| `⌂ Local` | A pod from a folder in your repository (`:path`). Give it a `Package.swift`. |
+| `? Unknown` | depview couldn't tell. |
+| `✗ No SwiftPM`, `† Abandoned` | For checks of each pod's repository, which come in a later version. |
+
+depview answers from its own list of widely used pods with a Swift package, in [`pod-spm-map.json`](Sources/DepViewCore/Resources/pod-spm-map.json), so `migrate` works offline and sends nothing anywhere. Each entry links to the `Package.swift` that proves it. This version doesn't check pods online, so a pod that isn't in the list is Unknown; `--offline` keeps it that way once it does.
+
+Only the subspecs your Podfile lists count, so `pod 'Firebase/Crashlytics'` is FirebaseCrashlytics, whatever it pulls in.
+
+`--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too.
 
 ## Xcode projects
 
@@ -197,7 +240,7 @@ depview doesn't run `pod` or read the `Podfile`. If there's no `Podfile.lock`, r
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Something to fix on your side, like a wrong path or an unknown package name |
+| 1 | Something to fix on your side, like a wrong path, an unknown package name or a missing `Podfile.lock` |
 | 2 | A tool depview runs failed, like `swift` |
 | 64 | The command itself is wrong, like a missing argument |
 
@@ -205,7 +248,7 @@ Every error comes with a hint for fixing it.
 
 ## Coming next
 
-- `depview migrate`: for each pod, whether it has a Swift package to move to.
+- `depview migrate` online: look up pods that aren't in depview's list, in their repositories, and a `--fail-on` option for CI.
 - `depview browse`: an interactive screen to move through the tree, with details for the selected package.
 
 ## Contributing
@@ -218,6 +261,8 @@ swift test
 ```
 
 Rendering tests compare against snapshot files in `Tests/DepViewCoreTests/Fixtures`. To update one, delete the file and run `swift test` again: it writes the new snapshot and fails once, so you can check it.
+
+To add a pod to `migrate`'s list, add an entry to [`pod-spm-map.json`](Sources/DepViewCore/Resources/pod-spm-map.json), sorted by pod name, with a `sourceLink` to the `Package.swift` you opened, at the `minVersion` you give. Tests check that every entry has one.
 
 The GIF and screenshots in this README are recorded with [vhs](https://github.com/charmbracelet/vhs) from the tapes in [`Assets/tapes`](Assets/tapes), so they always show real output.
 
