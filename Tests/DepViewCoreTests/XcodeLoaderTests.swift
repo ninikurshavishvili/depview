@@ -133,6 +133,7 @@ struct XcodeLoaderTests {
         #expect(graph.nodes["Alamofire"]?.isPod == true)
         #expect(graph.nodes["swift-dependencies"]?.isPod == false)
         #expect(graph.nodes["GoogleUtilities"]?.children == ["PromisesObjC"])
+        try expectSnapshot(TreeRenderer().render(graph), named: "xcode-demo-pods.tree.txt")
     }
 
     @Test func podsKeepTheirSubspecsWhenAsked() throws {
