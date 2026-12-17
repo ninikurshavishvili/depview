@@ -19,7 +19,7 @@ Sources/
 │   │   └── Migration/           NEW (M3): MigrationStatus, MigrationAdvisor, MappingTable
 │   ├── Network/                 NEW (M4): HTTPClient, PodspecSource, GitHubChecks, Cache
 │   ├── Renderers/               Answers → text/JSON/Mermaid/DOT (+ MigrationRenderer)
-│   └── Resources/               NEW (M3): pod-spm-map.json, bundled with resources: [.copy("Resources")]
+│   └── Resources/               NEW (M3): pod-spm-map.json, compiled in with resources: [.embedInCode(…)]
 └── depview/                     ArgumentParser commands only: thin
 Tests/DepViewCoreTests/          Swift Testing + Fixtures/ snapshots
 ```
@@ -49,6 +49,9 @@ Tests/DepViewCoreTests/          Swift Testing + Fixtures/ snapshots
 - **Mapping entries need proof.** Every `pod-spm-map.json` entry has a
   `sourceLink` to the repository or docs that show the Swift package. A test
   enforces it. Never add an entry from memory.
+- **The mapping table is compiled in.** `pod-spm-map.json` is a resource with
+  `.embedInCode`, not `.copy`: the Homebrew formula installs only the
+  `depview` binary, so a resource bundle next to it wouldn't be there.
 
 ## Swift conventions
 

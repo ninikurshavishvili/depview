@@ -17,6 +17,7 @@ struct ErrorTests {
         .unreadableProject(path: "/Users/dev/Projects/App/App.xcodeproj"),
         .derivedDataNotFound(path: "/Users/dev/Build"),
         .unreadablePodfileLock(path: "/Users/dev/Projects/App/Podfile.lock"),
+        .invalidMappingTable(reason: "pods[3] has no sourceLink"),
     ]
 
     // `hint` isn't optional, so every case has one; this checks none is empty.
@@ -30,6 +31,7 @@ struct ErrorTests {
     @Test func toolErrorsExitWith2AndTheRestWith1() {
         #expect(Self.everyError.filter { $0.exitCode == 2 } == [
             .swiftNotFound, .swiftCommandFailed(output: "error: 'app': Invalid manifest"), .unreadableOutput,
+            .invalidMappingTable(reason: "pods[3] has no sourceLink"),
         ])
         #expect(Self.everyError.allSatisfy { $0.exitCode == 1 || $0.exitCode == 2 })
     }
