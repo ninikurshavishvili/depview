@@ -84,4 +84,42 @@ struct MappingTableTests {
     @Test func bundledTableLoads() throws {
         _ = try MappingTable.bundled()
     }
+
+    // So a new entry goes in one obvious place, and a review shows it alone.
+    @Test func bundledEntriesAreSortedByPod() throws {
+        let pods = try MappingTable.bundled().entries.keys.sorted { $0.lowercased() < $1.lowercased() }
+        let listed = try Self.bundledPodsInFileOrder()
+        #expect(listed == pods)
+    }
+
+    // Each entry is proof that a Swift package exists, so it links to a Package.swift on
+    // GitHub, at the release minVersion names when there is one.
+    @Test func bundledSourceLinksShowAPackageSwift() throws {
+        for entry in try MappingTable.bundled().entries.values {
+            #expect(entry.sourceLink.hasPrefix("https://github.com/"), "\(entry.pod)")
+            #expect(entry.sourceLink.hasSuffix("/Package.swift"), "\(entry.pod)")
+            if let version = entry.minVersion {
+                #expect(entry.sourceLink.contains("/blob/\(version)/") || entry.sourceLink.contains("/blob/v\(version)/"),
+                        "\(entry.pod): sourceLink isn't at \(version)")
+            }
+        }
+    }
+
+    // Common pods, in the shapes the table has to handle.
+    @Test(arguments: [
+        ("Alamofire", "https://github.com/Alamofire/Alamofire", ["Alamofire"]),
+        ("lottie-ios", "https://github.com/airbnb/lottie-ios", ["Lottie"]),
+        ("Charts", "https://github.com/danielgindi/Charts", ["Charts"]),
+    ])
+    func bundledEntries(pod: String, url: String, products: [String]) throws {
+        let entry = try #require(try MappingTable.bundled().entry(for: pod))
+        #expect(entry.packageURL == url)
+        #expect(entry.products == products)
+    }
+
+    private static func bundledPodsInFileOrder() throws -> [String] {
+        let json = try JSONSerialization.jsonObject(with: Data(PackageResources.pod_spm_map_json)) as? [String: Any]
+        let pods = try #require(json?["pods"] as? [[String: Any]])
+        return pods.compactMap { $0["pod"] as? String }
+    }
 }
