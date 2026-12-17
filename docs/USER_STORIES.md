@@ -107,6 +107,7 @@ Requirements: `FR-11`
 | AC1 | The mapping file | Loaded | Every entry has `pod`, `packageURL`, `products`, `sourceLink` (proof) and optional `minVersion`, `notes` |
 | AC2 | An entry without `sourceLink` | Tests run | A test fails |
 | AC3 | A subspec pod (`Firebase/Analytics`) | Looked up | Maps to the package product for that subspec when listed |
+| AC4 | A pod used through subspecs the Podfile lists (`Firebase/Crashlytics`) | Looked up | Only those subspecs count; subspecs they pull in (`Firebase/CoreOnly`) don't |
 
 ### US-05 Migration report
 
@@ -122,6 +123,7 @@ Requirements: `FR-09`, `FR-10`, `FR-14`
 | AC3 | `--markdown` | — | A table ready to paste into an issue |
 | AC4 | `--json` | — | Stable schema: `pod`, `version`, `status`, `reason`, `packageURL`, `products`, `nextStep` |
 | AC5 | Only Ready pods | Summary line | "All N pods can move to Swift Package Manager." |
+| AC6 | A pod the Podfile doesn't list, brought in only by Ready or Partial pods | `depview migrate` | It takes their status, says "comes with" the pods that bring it in, and has nothing to add |
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
