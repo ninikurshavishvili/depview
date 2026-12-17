@@ -9,7 +9,7 @@ Testing test, named in the task.
 
 | Milestone | Outcome | Stories | Release | Status |
 | --- | --- | --- | --- | --- |
-| M0 | Docs and `CLAUDE.md` in the repo | — | — | Backlog |
+| M0 | Docs and `CLAUDE.md` in the repo | — | — | Done |
 | M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Backlog |
 | M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Backlog |
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Backlog |
@@ -24,9 +24,9 @@ Testing test, named in the task.
 
 | Task | Description | Status |
 | --- | --- | --- |
-| T-01 | Add `docs/` (these files) and root `CLAUDE.md` | Backlog |
-| T-02 | Make sure every future commit uses the noreply email (see AUTOMATED_COMMITS.md §3) | Backlog |
-| T-03 | Add `CHANGELOG.md` with an Unreleased section (none exists yet) | Backlog |
+| T-01 | Add `docs/` (these files) and root `CLAUDE.md` | Done |
+| T-02 | Make sure every future commit uses the noreply email (see AUTOMATED_COMMITS.md §3) | Done |
+| T-03 | Add `CHANGELOG.md` with an Unreleased section (none exists yet) | Done |
 
 ## M1 — Read Podfile.lock
 
