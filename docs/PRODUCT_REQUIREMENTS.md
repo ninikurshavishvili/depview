@@ -104,8 +104,13 @@ new pods and versions on **December 2, 2026**.
 
 ## Open questions
 
-- Exact CDN layout for podspec JSON (`cdn.cocoapods.org/Specs/…`): confirm the
-  shard scheme before relying on it (`T-17`).
+- ~~Exact CDN layout for podspec JSON~~ Confirmed in `T-17` (December 2026):
+  the shard is the first three hex digits of the MD5 of the pod name, e.g.
+  `d/a/2` for Alamofire. `cdn.cocoapods.org/all_pods_versions_d_a_2.txt` lists
+  each pod in that shard with its versions, `/`-separated, and
+  `cdn.cocoapods.org/Specs/d/a/2/Alamofire/5.8.1/Alamofire.podspec.json` is a
+  podspec. Podspecs answer with a 301 to `cdn.jsdelivr.net/cocoa/Specs/…`, so
+  the HTTP client must follow redirects.
 - How to treat binary-only pods (`.xcframework` in a zip) that have a
   `binaryTarget` Swift package elsewhere: likely **Partial** with a note.
 - Survey list: which open-source apps still commit a `Podfile.lock`

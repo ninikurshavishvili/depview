@@ -34,9 +34,14 @@ public struct MappingEntry: Codable, Equatable, Sendable {
 public struct MappingTable: Sendable {
     /// Entries by pod name, subspecs included.
     public let entries: [String: MappingEntry]
+    /// Pods with an entry for at least one subspec, like Firebase.
+    private let podsWithSubspecEntries: Set<String>
 
     public init(_ entries: [MappingEntry]) {
         self.entries = Dictionary(entries.map { ($0.pod, $0) }, uniquingKeysWith: { first, _ in first })
+        podsWithSubspecEntries = Set(entries.compactMap { entry in
+            entry.pod.firstIndex(of: "/").map { String(entry.pod[..<$0]) }
+        })
     }
 
     /// The list that ships with depview, compiled into it.
@@ -65,11 +70,13 @@ public struct MappingTable: Sendable {
     }
 
     /// The entry for a pod. A subspec like "Firebase/Analytics" gets its own entry when
-    /// there is one, and otherwise its pod's.
+    /// there is one. Otherwise it gets its pod's, unless the table lists other subspecs of
+    /// that pod: then each subspec is its own product, and this one isn't known.
     public func entry(for pod: String) -> MappingEntry? {
         if let entry = entries[pod] { return entry }
         guard let slash = pod.firstIndex(of: "/") else { return nil }
-        return entries[String(pod[..<slash])]
+        let base = String(pod[..<slash])
+        return podsWithSubspecEntries.contains(base) ? nil : entries[base]
     }
 
     private struct File: Decodable {

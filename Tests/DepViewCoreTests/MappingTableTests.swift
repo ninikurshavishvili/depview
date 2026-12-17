@@ -67,9 +67,13 @@ struct MappingTableTests {
         }
     }
 
-    // AC3: a subspec has its own entry when it's listed, and its pod's otherwise.
+    // AC3: a subspec has its own entry when it's listed. It falls back to its pod's only
+    // when no subspec of that pod is listed: Firebase's entry is its default subspec, not
+    // every subspec.
     @Test func subspecUsesItsOwnEntryFirst() throws {
         let table = try table(#"""
+            {"pod": "Firebase", "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+             "products": ["FirebaseAnalytics"], "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"},
             {"pod": "Firebase/Analytics", "packageURL": "https://github.com/firebase/firebase-ios-sdk",
              "products": ["FirebaseAnalytics"], "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"},
             {"pod": "RxSwift", "packageURL": "https://github.com/ReactiveX/RxSwift", "products": ["RxSwift"],
@@ -77,8 +81,9 @@ struct MappingTableTests {
             """#)
         #expect(table.entry(for: "Firebase/Analytics")?.products == ["FirebaseAnalytics"])
         #expect(table.entry(for: "Firebase/Crashlytics") == nil)
-        #expect(table.entry(for: "Firebase") == nil)
+        #expect(table.entry(for: "Firebase")?.products == ["FirebaseAnalytics"])
         #expect(table.entry(for: "RxSwift/Core")?.products == ["RxSwift"])
+        #expect(table.entry(for: "Alamofire") == nil)
     }
 
     @Test func bundledTableLoads() throws {
@@ -113,6 +118,9 @@ struct MappingTableTests {
         // RxCocoa has no repository of its own; it's a product of the RxSwift package.
         ("RxCocoa", "https://github.com/ReactiveX/RxSwift", ["RxCocoa"]),
         ("PromisesObjC", "https://github.com/google/promises", ["FBLPromises"]),
+        ("Firebase/Crashlytics", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseCrashlytics"]),
+        // Core is Firebase's default subspec, and it brings in FirebaseAnalytics.
+        ("Firebase", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseAnalytics"]),
     ])
     func bundledEntries(pod: String, url: String, products: [String]) throws {
         let entry = try #require(try MappingTable.bundled().entry(for: pod))

@@ -39,6 +39,116 @@
       "sourceLink": "https://github.com/danielgindi/Charts/blob/5.0.0/Package.swift"
     },
     {
+      "pod": "Firebase",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAnalytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift",
+      "notes": "Its default subspec, Core, brings in FirebaseAnalytics."
+    },
+    {
+      "pod": "Firebase/Analytics",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAnalytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Auth",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAuth"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Core",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAnalytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift",
+      "notes": "Core brings in FirebaseAnalytics."
+    },
+    {
+      "pod": "Firebase/Crashlytics",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseCrashlytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Firestore",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseFirestore"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Messaging",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseMessaging"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/RemoteConfig",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseRemoteConfig"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Storage",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseStorage"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "FirebaseAnalytics",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAnalytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "FirebaseCrashlytics",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseCrashlytics"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "FirebaseMessaging",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseMessaging"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
       "pod": "GoogleSignIn",
       "packageURL": "https://github.com/google/GoogleSignIn-iOS",
       "products": [
