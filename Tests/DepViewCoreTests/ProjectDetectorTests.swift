@@ -91,6 +91,34 @@ struct ProjectDetectorTests {
         }
     }
 
+    // depview migrate
+
+    @Test(arguments: [".", "App.xcworkspace", "App.xcodeproj", "Podfile", "Podfile.lock"])
+    func podfileLockForAPathInItsFolder(_ item: String) throws {
+        let folder = try folder(with: ["App.xcworkspace", "App.xcodeproj", "Podfile.lock"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        if item == "Podfile" { try Data().write(to: folder.appendingPathComponent("Podfile")) }
+        let path = item == "." ? folder : folder.appendingPathComponent(item)
+        #expect(try ProjectDetector.podfileLock(for: path) == folder.appendingPathComponent("Podfile.lock"))
+    }
+
+    @Test func noPodfileLockThrows() throws {
+        let folder = try folder(with: ["Package.swift"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(throws: DepViewError.noPodfileLock(path: folder.path)) {
+            try ProjectDetector.podfileLock(for: folder)
+        }
+        #expect(throws: DepViewError.noPodfileLock(path: folder.path)) {
+            try ProjectDetector.podfileLock(for: folder.appendingPathComponent("Package.swift"))
+        }
+    }
+
+    @Test func podfileLockInAMissingFolderThrows() {
+        #expect(throws: DepViewError.folderNotFound(path: "/no/such/folder")) {
+            try ProjectDetector.podfileLock(for: URL(fileURLWithPath: "/no/such/folder"))
+        }
+    }
+
     @Test func severalProjectsThrows() throws {
         let folder = try folder(with: ["B.xcodeproj", "A.xcodeproj"])
         defer { try? FileManager.default.removeItem(at: folder) }

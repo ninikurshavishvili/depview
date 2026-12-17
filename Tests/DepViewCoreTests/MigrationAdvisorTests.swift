@@ -239,6 +239,9 @@ struct MigrationAdvisorTests {
         ("/Users/dev/App/Modules/Kit", "/Users/dev/App", "Modules/Kit"),
         ("/Users/dev/Shared/Kit", "/Users/dev/App/iOS", "../../Shared/Kit"),
         ("/Users/dev/App", "/Users/dev/App", "."),
+        // Foundation writes a temporary folder as /tmp/… or /private/tmp/…, depending on whether it exists.
+        ("/private/tmp/x/MyLib", "/tmp/x/App", "../MyLib"),
+        ("/tmp/x/MyLib", "/private/tmp/x/App", "../MyLib"),
     ])
     func relativePaths(path: String, base: String, expected: String) {
         #expect(MigrationAdvisor.relativePath(of: path, from: base) == expected)

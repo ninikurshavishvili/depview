@@ -54,4 +54,27 @@ public enum ProjectDetector: Sendable {
         }
         throw DepViewError.noProject(path: url.path)
     }
+
+    /// The Podfile.lock for `depview migrate`: the path itself, or the one in the folder
+    /// given, or next to the file, .xcodeproj or .xcworkspace given.
+    public static func podfileLock(for url: URL) throws -> URL {
+        let fileManager = FileManager.default
+        if url.lastPathComponent == "Podfile.lock" {
+            guard fileManager.fileExists(atPath: url.path) else {
+                throw DepViewError.unreadablePodfileLock(path: url.path)
+            }
+            return url
+        }
+        var isFolder: ObjCBool = false
+        guard fileManager.fileExists(atPath: url.path, isDirectory: &isFolder) else {
+            throw DepViewError.folderNotFound(path: url.path)
+        }
+        let isProject = ["xcodeproj", "xcworkspace"].contains(url.pathExtension)
+        let folder = isFolder.boolValue && !isProject ? url : url.deletingLastPathComponent()
+        let lockFile = folder.appendingPathComponent("Podfile.lock")
+        guard fileManager.fileExists(atPath: lockFile.path) else {
+            throw DepViewError.noPodfileLock(path: folder.path)
+        }
+        return lockFile
+    }
 }
