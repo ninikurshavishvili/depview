@@ -8,7 +8,7 @@ public enum Project: Equatable, Sendable {
     case xcode(URL)
 }
 
-public enum ProjectDetector {
+public enum ProjectDetector: Sendable {
     /// Package.swift wins over an Xcode project in the same folder, and a workspace
     /// wins over a project, because the workspace holds Package.resolved (e.g. with CocoaPods).
     public static func detect(_ url: URL) throws -> Project {

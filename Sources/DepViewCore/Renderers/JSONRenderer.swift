@@ -2,7 +2,7 @@ import Foundation
 
 /// Writes a graph as JSON in depview's own flat format: one entry per package,
 /// each listing the ids it depends on.
-public struct JSONRenderer {
+public struct JSONRenderer: Sendable {
     /// Goes up when the format changes in a way that breaks existing readers.
     public static let schemaVersion = 1
 

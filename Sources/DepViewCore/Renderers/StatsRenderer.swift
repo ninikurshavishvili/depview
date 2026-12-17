@@ -1,7 +1,7 @@
 import Foundation
 
 /// Prints `GraphStats` as aligned text, or as JSON for scripts.
-public enum StatsRenderer {
+public enum StatsRenderer: Sendable {
     public static func text(_ stats: GraphStats, style: Style = .plain) -> String {
         var lines = [style.bold(stats.project)]
         guard stats.packages > 0 else { return lines[0] + "\nNo dependencies." }
