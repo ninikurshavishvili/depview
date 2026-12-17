@@ -105,6 +105,26 @@ struct MigrationAdvisorTests {
         #expect(try item("nanopb", in: report).status == .unknown)
     }
 
+    // "comes with" names the pods that bring it in, not the Podfile's pods above them: here
+    // Firebase is Unknown, and FirebaseCrashlytics is Ready from its own entry.
+    @Test func comesWithNamesThePodsWithTheirOwnAdvice() throws {
+        let table = MappingTable(MappingTable.forTests.entries.values.filter { $0.pod != "Firebase/Crashlytics" } + [
+            MappingEntry(pod: "FirebaseCrashlytics", packageURL: "https://github.com/firebase/firebase-ios-sdk",
+                         products: ["FirebaseCrashlytics"],
+                         sourceLink: "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift", minVersion: "7.0.0"),
+        ])
+        let report = try report(table: table)
+        #expect(try item("Firebase", in: report).status == .unknown)
+        #expect(try item("FirebaseCrashlytics", in: report).status == .ready)
+        #expect(try item("FirebaseCrashlytics", in: report).products == ["FirebaseCrashlytics"])
+        for pod in ["GoogleDataTransport", "nanopb"] {
+            let item = try item(pod, in: report)
+            #expect(item.status == .ready, "\(pod)")
+            #expect(item.reason == "comes with FirebaseCrashlytics", "\(pod)")
+        }
+        #expect(try item("FirebaseCore", in: report).status == .unknown)
+    }
+
     // A subspec the table doesn't list makes the pod Unknown; the listed ones still show.
     @Test func subspecTheTableDoesntListIsUnknown() throws {
         let lockFile = try lockFile("migrate-mixed").replacingOccurrences(
