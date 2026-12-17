@@ -3,22 +3,7 @@ import Testing
 @testable import DepViewCore
 
 struct MigrationAdvisorTests {
-    /// A small table for these tests, so they don't change when the bundled one grows.
-    /// Moya's first release with a Swift package is 10.0.0, so 9.x needs a major update.
-    private static let table = MappingTable([
-        MappingEntry(pod: "Alamofire", packageURL: "https://github.com/Alamofire/Alamofire", products: ["Alamofire"],
-                     sourceLink: "https://github.com/Alamofire/Alamofire/blob/4.8.0/Package.swift", minVersion: "4.8.0"),
-        MappingEntry(pod: "Charts", packageURL: "https://github.com/danielgindi/Charts", products: ["Charts"],
-                     sourceLink: "https://github.com/danielgindi/Charts/blob/v3.0.5/Package.swift", minVersion: "3.0.5",
-                     notes: "From 5.0.0 the pod and the product are called DGCharts."),
-        MappingEntry(pod: "Firebase/Crashlytics", packageURL: "https://github.com/firebase/firebase-ios-sdk",
-                     products: ["FirebaseCrashlytics"],
-                     sourceLink: "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift", minVersion: "7.0.0"),
-        MappingEntry(pod: "Moya", packageURL: "https://github.com/Moya/Moya", products: ["Moya"],
-                     sourceLink: "https://github.com/Moya/Moya/blob/10.0.0/Package.swift", minVersion: "10.0.0"),
-    ])
-
-    private func report(_ lockFile: String = "migrate-mixed", table: MappingTable = Self.table) throws -> MigrationReport {
+    private func report(_ lockFile: String = "migrate-mixed", table: MappingTable = .forTests) throws -> MigrationReport {
         let folder = try podsProject(lockFile)
         defer { removePodsProject(folder) }
         return MigrationAdvisor(mapping: table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
@@ -106,7 +91,7 @@ struct MigrationAdvisorTests {
         let lockFile = try lockFile("migrate-mixed").replacingOccurrences(of: "10.18.0", with: "6.34.0")
         let folder = try podsProject(lockFile: lockFile)
         defer { removePodsProject(folder) }
-        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        let report = MigrationAdvisor(mapping: MappingTable.forTests).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
         #expect(try item("Firebase", in: report).status == .partial)
         #expect(try item("FirebaseCore", in: report).status == .partial)
         #expect(try item("FirebaseCore", in: report).nextStep == "Nothing to add: it moves with Firebase.")
@@ -114,7 +99,7 @@ struct MigrationAdvisorTests {
 
     // Without an entry for Firebase/Crashlytics, Firebase is Unknown, and so is everything it brings in.
     @Test func podsThatComeWithAnUnknownPodKeepTheirOwnStatus() throws {
-        let table = MappingTable(Self.table.entries.values.filter { $0.pod != "Firebase/Crashlytics" })
+        let table = MappingTable(MappingTable.forTests.entries.values.filter { $0.pod != "Firebase/Crashlytics" })
         let report = try report(table: table)
         #expect(try item("Firebase", in: report).status == .unknown)
         #expect(try item("nanopb", in: report).status == .unknown)
@@ -129,7 +114,7 @@ struct MigrationAdvisorTests {
                                   with: "  - Firebase/DynamicLinks (10.18.0):\n    - Firebase/CoreOnly\n  - FirebaseCore (10.18.0):")
         let folder = try podsProject(lockFile: lockFile)
         defer { removePodsProject(folder) }
-        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        let report = MigrationAdvisor(mapping: MappingTable.forTests).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
         let firebase = try item("Firebase", in: report)
         #expect(firebase.status == .unknown)
         #expect(firebase.reason == "depview's list doesn't cover Firebase/DynamicLinks")
@@ -138,7 +123,7 @@ struct MigrationAdvisorTests {
     }
 
     @Test func subspecWithoutAProductIsPartial() throws {
-        let table = MappingTable(Array(Self.table.entries.values) + [
+        let table = MappingTable(Array(MappingTable.forTests.entries.values) + [
             MappingEntry(pod: "LegacyKit", packageURL: "https://github.com/acme/LegacyKit", products: [],
                          sourceLink: "https://github.com/acme/LegacyKit/blob/2.0.0/Package.swift",
                          notes: "Its Swift package leaves out the Objective-C part."),
@@ -162,7 +147,7 @@ struct MigrationAdvisorTests {
             COCOAPODS: 1.15.2
             """)
         defer { removePodsProject(folder) }
-        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        let report = MigrationAdvisor(mapping: MappingTable.forTests).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
         #expect(report.readyCount == report.items.count)
         #expect(report.items.count == 1)
     }
@@ -173,7 +158,7 @@ struct MigrationAdvisorTests {
     private static let now = Date(timeIntervalSince1970: 1_772_366_400)
     private static let legacyKit = "https://github.com/acme/LegacyKit"
 
-    private func legacyKit(_ facts: PodFacts, table: MappingTable = Self.table) throws -> MigrationItem {
+    private func legacyKit(_ facts: PodFacts, table: MappingTable = .forTests) throws -> MigrationItem {
         let folder = try podsProject("migrate-mixed")
         defer { removePodsProject(folder) }
         let advisor = MigrationAdvisor(mapping: table, facts: ["LegacyKit": facts], now: Self.now)
@@ -237,7 +222,7 @@ struct MigrationAdvisorTests {
 
     // The reviewed table is more reliable than a repository check.
     @Test func theTableWinsOverFacts() throws {
-        let table = MappingTable(Array(Self.table.entries.values) + [
+        let table = MappingTable(Array(MappingTable.forTests.entries.values) + [
             MappingEntry(pod: "LegacyKit", packageURL: "https://github.com/acme/LegacyKit-SPM", products: ["LegacyKit"],
                          sourceLink: "https://github.com/acme/LegacyKit-SPM/blob/1.0.0/Package.swift"),
         ])

@@ -20,6 +20,21 @@ public struct Style: Sendable {
     func cyan(_ text: String) -> String { wrap(text, code: "36") }
     func magenta(_ text: String) -> String { wrap(text, code: "35") }
     func yellow(_ text: String) -> String { wrap(text, code: "33") }
+    func green(_ text: String) -> String { wrap(text, code: "32") }
+    func red(_ text: String) -> String { wrap(text, code: "31") }
+
+    /// A migration status in its colour (D-06): Ready green, Partial yellow, No SwiftPM red,
+    /// Abandoned red and bold, Local magenta, Unknown dim.
+    func status(_ status: MigrationStatus, _ text: String) -> String {
+        switch status {
+        case .ready: green(text)
+        case .partial: yellow(text)
+        case .noSwiftPM: red(text)
+        case .abandoned: isEnabled && !text.isEmpty ? "\u{1B}[1;31m\(text)\u{1B}[0m" : text
+        case .local: magenta(text)
+        case .unknown: dim(text)
+        }
+    }
 
     /// A package's name: magenta for a local package, like the app's own modules.
     func name(_ node: DependencyNode) -> String { node.isLocal ? magenta(node.name) : node.name }

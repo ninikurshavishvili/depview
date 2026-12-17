@@ -1,0 +1,75 @@
+import Foundation
+import Testing
+@testable import DepViewCore
+
+struct MigrationRendererTests {
+    private func report(project: String = "MyApp", _ items: [(String, MigrationStatus)]) -> MigrationReport {
+        MigrationReport(project: project, items: items.map { pod, status in
+            MigrationItem(pod: pod, version: "1.0.0", status: status, reason: "reason", packageURL: nil,
+                          products: [], nextStep: "Next step.")
+        })
+    }
+
+    // US-05/AC2: grouped by status, worst first; every pod that isn't Ready has a next step.
+    @Test func textReport() throws {
+        try expectSnapshot(MigrationRenderer().text(migrationReport()), named: "migrate-mixed.migrate.txt")
+    }
+
+    // Ready pods get their next step with --verbose.
+    @Test func verboseTextReport() throws {
+        let lines = MigrationRenderer(verbose: true).text(try migrationReport()).components(separatedBy: "\n")
+        let alamofire = try #require(lines.firstIndex { $0.hasPrefix("  Alamofire 5.8.1 ") })
+        #expect(lines[alamofire + 1].trimmingCharacters(in: .whitespaces)
+                == "→ Add github.com/Alamofire/Alamofire, product")
+        #expect(lines[alamofire + 2].trimmingCharacters(in: .whitespaces) == "Alamofire, from 5.8.1.")
+        #expect(!MigrationRenderer().text(try migrationReport()).contains("→ Add github.com/Alamofire"))
+    }
+
+    // D-04: the status's symbol and word are there without colour; colour comes on top.
+    @Test func statusesHaveTheirColors() throws {
+        let text = MigrationRenderer(style: .ansi).text(try migrationReport())
+        #expect(text.contains("\u{1B}[33m~ Partial (1)\u{1B}[0m"))
+        #expect(text.contains("\u{1B}[35m⌂ Local (1)\u{1B}[0m"))
+        #expect(text.contains("\u{1B}[2m? Unknown (1)\u{1B}[0m"))
+        #expect(text.contains("\u{1B}[32m✓ Ready (9)\u{1B}[0m"))
+        #expect(text.hasPrefix("\u{1B}[1mMyApp\u{1B}[0m: 9 of 12 pods"))
+    }
+
+    @Test func plainTextHasNoEscapeCodes() throws {
+        #expect(!MigrationRenderer().text(try migrationReport()).contains("\u{1B}"))
+    }
+
+    // D-11.
+    @Test func linesFitIn80Columns() throws {
+        let text = MigrationRenderer(verbose: true).text(try migrationReport())
+        for line in text.split(separator: "\n") {
+            #expect(line.count <= 80, "\(line)")
+        }
+    }
+
+    @Test(arguments: [
+        ([("A", MigrationStatus.ready), ("B", .ready), ("C", .ready)], "MyApp: all 3 pods can move to Swift Package Manager."),
+        ([("A", MigrationStatus.ready)], "MyApp: its only pod can move to Swift Package Manager."),
+        ([("A", MigrationStatus.unknown)], "MyApp: 0 of 1 pod can move to Swift Package Manager now."),
+        ([("A", MigrationStatus.ready), ("B", .noSwiftPM)], "MyApp: 1 of 2 pods can move to Swift Package Manager now."),
+        ([], "MyApp has no pods."),
+    ])
+    func summaries(items: [(String, MigrationStatus)], summary: String) {
+        #expect(MigrationRenderer.summary(report(items)) == summary)
+    }
+
+    // US-05/AC5.
+    @Test func onlyReadyPodsPrintTheSummaryAndTheirLines() {
+        #expect(MigrationRenderer().text(report([("Alamofire", .ready), ("Kingfisher", .ready)])) == """
+            MyApp: all 2 pods can move to Swift Package Manager.
+
+            ✓ Ready (2)
+              Alamofire 1.0.0   reason
+              Kingfisher 1.0.0  reason
+            """)
+    }
+
+    @Test func noPods() {
+        #expect(MigrationRenderer().text(report([])) == "MyApp has no pods.")
+    }
+}
