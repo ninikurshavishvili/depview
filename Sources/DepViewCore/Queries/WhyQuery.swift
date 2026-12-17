@@ -60,8 +60,10 @@ public struct WhyQuery: Sendable {
     static func suggestions(for query: String, in graph: DependencyGraph) -> [String] {
         let key = query.lowercased()
         let scored = graph.nodes.values.compactMap { node -> (related: Bool, distance: Int, name: String)? in
-            let related = !key.isEmpty && (node.id.contains(key) || key.contains(node.id))
-            let distance = min(editDistance(key, node.id), editDistance(key, node.name.lowercased()))
+            // A pod's id keeps its capitals, like "GoogleUtilities"; a package's is lowercase already.
+            let id = node.id.lowercased()
+            let related = !key.isEmpty && (id.contains(key) || key.contains(id))
+            let distance = min(editDistance(key, id), editDistance(key, node.name.lowercased()))
             guard related || distance <= max(2, key.count / 3) else { return nil }
             return (related, distance, node.name)
         }

@@ -8,6 +8,7 @@ public struct WhyRenderer: Sendable {
         let package = result.package
         var title = style.bold(package.name)
         if let version = style.version(package) { title += " " + version }
+        if package.isPod { title += " " + style.dim("pod") }
         if result.isRoot {
             return "\(title) is the root package, so nothing pulls it in."
         }
