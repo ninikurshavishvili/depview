@@ -11,7 +11,7 @@ Testing test, named in the task.
 | --- | --- | --- | --- | --- |
 | M0 | Docs and `CLAUDE.md` in the repo | — | — | Done |
 | M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Done |
-| M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Backlog |
+| M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | In progress |
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Backlog |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | — | Backlog |
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Backlog |
@@ -85,12 +85,12 @@ Requirements: `FR-07`, `FR-08`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-09 | `DependencyNode.source` (`.spm`, `.cocoapods`), defaulting to `.spm` | Existing tests pass unchanged | Backlog |
-| T-10 | `ProjectDetector`: find `Podfile.lock`; accept it as the argument | `ProjectDetectorTests` | Backlog |
-| T-11 | Merge pods into the Xcode graph under the app root | `XcodeLoaderTests` + new combined fixture | Backlog |
-| T-12 | Renderers: pod colour/tag in tree, `source` in JSON, counts in stats | Snapshot fixtures | Backlog |
-| T-13 | Pod licenses from `Pods/<Name>/` | `LicenseFileTests` | Backlog |
-| T-14 | Release v1.2.0: version string, README "CocoaPods" section, CHANGELOG, tag, Homebrew formula | Manual | Backlog |
+| T-09 | `DependencyNode.source` (`.spm`, `.cocoapods`), defaulting to `.spm` | Existing tests pass unchanged | Done |
+| T-10 | `ProjectDetector`: find `Podfile.lock`; accept it as the argument | `ProjectDetectorTests` | Done |
+| T-11 | Merge pods into the Xcode graph under the app root | `XcodeLoaderTests` + new combined fixture | Done |
+| T-12 | Renderers: pod colour/tag in tree, `source` in JSON, counts in stats | Snapshot fixtures | Done |
+| T-13 | Pod licenses from `Pods/<Name>/` | `PodsLoaderTests`, `GraphStatsTests` (reads with `LicenseFile`, covered by `LicenseFileTests`) | Done |
+| T-14 | Release v1.2.0: version string, README "CocoaPods" section, CHANGELOG, tag, Homebrew formula | Manual | In progress |
 
 ## M3 — Migration report, offline
 
