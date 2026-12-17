@@ -83,6 +83,8 @@ public struct MigrationAdvisor: Sendable {
         let found = Self.pods(in: pods)
         var final: [String: MigrationItem] = [:]
         var visiting = Set<String>()
+        // Pods that "come with" others, so they have no advice of their own.
+        var followers = Set<String>()
 
         // Pods that only come in through other pods follow those pods (US-05/AC6), so a
         // pod's status needs its parents' first.
@@ -95,8 +97,9 @@ public struct MigrationAdvisor: Sendable {
             if !pod.isDirect, !pod.isLocal, !pod.parents.isEmpty, pod.parents.allSatisfy({ !visiting.contains($0) }) {
                 let parents = pod.parents.map(item(for:))
                 if parents.allSatisfy({ $0.status == .ready || $0.status == .partial }) {
-                    result = comesWith(pod, ancestors: directAncestors(of: name, in: found),
+                    result = comesWith(pod, ancestors: Self.bringers(of: name, in: found, followers: followers),
                                        status: parents.contains { $0.status == .partial } ? .partial : .ready)
+                    followers.insert(name)
                 }
             }
             final[name] = result
@@ -151,14 +154,15 @@ public struct MigrationAdvisor: Sendable {
         return pods
     }
 
-    /// The pods the Podfile lists that bring `name` in, through any number of other pods.
-    private func directAncestors(of name: String, in pods: [String: Pod]) -> [String] {
+    /// The pods with advice of their own that bring `name` in: its parents, or for a parent that
+    /// itself comes with other pods, those pods, through any number of pods in between.
+    static func bringers(of name: String, in pods: [String: Pod], followers: Set<String>) -> [String] {
         var found = Set<String>()
         var seen: Set<String> = [name]
         var queue = Array(pods[name]?.parents ?? [])
         while let next = queue.popLast() {
             guard seen.insert(next).inserted, let pod = pods[next] else { continue }
-            if pod.isDirect { found.insert(next) } else { queue += pod.parents }
+            if followers.contains(next) { queue += pod.parents } else { found.insert(next) }
         }
         return found.sorted { $0.lowercased() < $1.lowercased() }
     }
