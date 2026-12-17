@@ -70,6 +70,42 @@ struct PodfileLockTests {
         #expect(PodfileLock.parse(text) == nil)
     }
 
+    @Test func readsPodsWithVersionsAndDependencies() throws {
+        let lock = try #require(PodfileLock(try lockFile("pods-tiny")))
+        #expect(lock.pods == [
+            .init(name: "Alamofire", version: "5.8.1", dependencies: []),
+            .init(name: "AlamofireImage", version: "4.3.0", dependencies: ["Alamofire"]),
+            .init(name: "SnapKit", version: "5.6.0", dependencies: []),
+        ])
+    }
+
+    // Subspecs stay as written here; the loader decides how to show them.
+    @Test func readsSubspecsAsWritten() throws {
+        let lock = try #require(PodfileLock(try lockFile("pods-firebase")))
+        #expect(lock.pods.count == 14)
+        let core = try #require(lock.pods.first { $0.name == "Firebase/Core" })
+        #expect(core.version == "10.18.0")
+        #expect(core.dependencies == ["Firebase/CoreOnly", "FirebaseAnalytics"])
+        let environment = try #require(lock.pods.first { $0.name == "GoogleUtilities/Environment" })
+        #expect(environment.dependencies == ["PromisesObjC"])
+    }
+
+    @Test func quotedEntriesReadLikeUnquotedOnes() throws {
+        let quoted = try #require(PodfileLock(try lockFile("pods-quoted")))
+        let plain = try #require(PodfileLock(try lockFile("pods-tiny")))
+        #expect(quoted == plain)
+    }
+
+    @Test(arguments: [
+        "PODS:\n  - Alamofire\n",                       // no version
+        "PODS:\n  - Alamofire 5.8.1\n",                 // no brackets
+        "PODS:\n  - Alamofire (5.8.1):\n    Core: 1\n",  // a map instead of a list of dependencies
+        "PODS:\n  Alamofire: 5.8.1\n",                  // a map instead of a list of pods
+    ])
+    func rejectsAPodItCantRead(_ text: String) {
+        #expect(PodfileLock(text) == nil)
+    }
+
     @Test func readsTheCocoaPodsVersion() throws {
         let lock = try #require(PodfileLock(try lockFile("pods-tiny")))
         #expect(lock.cocoaPodsVersion == "1.15.2")

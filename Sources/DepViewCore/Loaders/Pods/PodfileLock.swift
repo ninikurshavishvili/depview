@@ -1,6 +1,17 @@
 /// The parts of a Podfile.lock that depview reads. CocoaPods writes the file in a small
 /// part of YAML, so depview reads that part itself: no Ruby, CocoaPods or YAML library.
 struct PodfileLock: Equatable, Sendable {
+    /// A pod or a subspec that pod install resolved.
+    struct Pod: Equatable, Sendable {
+        /// The pod's name, or a subspec's, like "Firebase/Analytics".
+        let name: String
+        let version: String
+        /// The pods and subspecs it depends on, by name, without their version requirements.
+        let dependencies: [String]
+    }
+
+    /// PODS: every pod and subspec pod install resolved, in the file's order.
+    var pods: [Pod] = []
     /// COCOAPODS: the version of CocoaPods that wrote the file.
     var cocoaPodsVersion: String?
 
@@ -10,10 +21,54 @@ struct PodfileLock: Equatable, Sendable {
               sections.contains(where: { $0.key == "PODS" || $0.key == "COCOAPODS" }) else { return nil }
         let document = Value.map(sections)
 
+        guard let pods = (document["PODS"] ?? .list([])).items else { return nil }
+        for item in pods {
+            guard let pod = Pod(item) else { return nil }
+            self.pods.append(pod)
+        }
+
         if let version = document["COCOAPODS"] {
             guard let text = version.text else { return nil }
             cocoaPodsVersion = text
         }
+    }
+
+    /// Splits "Alamofire (5.8.1)" into the name and what's in the brackets, or
+    /// "Firebase/Core" into just the name. Pod names have no spaces.
+    static func nameAndDetail(_ text: String) -> (name: String, detail: String?)? {
+        guard let open = text.range(of: " (") else {
+            return text.isEmpty || text.contains(" ") ? nil : (text, nil)
+        }
+        let name = String(text[..<open.lowerBound])
+        guard !name.isEmpty, !name.contains(" "), text.hasSuffix(")") else { return nil }
+        return (name, String(text[open.upperBound..<text.index(before: text.endIndex)]))
+    }
+}
+
+extension PodfileLock.Pod {
+    /// "Alamofire (5.8.1)", or "Firebase/Core (10.18.0)" with its dependencies in a list below it.
+    init?(_ value: PodfileLock.Value) {
+        let title: String
+        var below: [PodfileLock.Value] = []
+        switch value {
+        case .text(let text):
+            title = text
+        case .map(let entries) where entries.count == 1:
+            guard let items = entries[0].value.items else { return nil }
+            title = entries[0].key
+            below = items
+        default:
+            return nil
+        }
+        guard let pod = PodfileLock.nameAndDetail(title), let version = pod.detail else { return nil }
+
+        var dependencies: [String] = []
+        for item in below {
+            // "FirebaseCore (~> 10.0)": the requirement doesn't matter here, the resolved version does.
+            guard let text = item.text, let dependency = PodfileLock.nameAndDetail(text) else { return nil }
+            dependencies.append(dependency.name)
+        }
+        self.init(name: pod.name, version: version, dependencies: dependencies)
     }
 }
 
