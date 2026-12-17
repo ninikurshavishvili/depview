@@ -1,0 +1,184 @@
+import Foundation
+import Testing
+@testable import DepViewCore
+
+struct MigrationAdvisorTests {
+    /// A small table for these tests, so they don't change when the bundled one grows.
+    /// Moya's first release with a Swift package is 10.0.0, so 9.x needs a major update.
+    private static let table = MappingTable([
+        MappingEntry(pod: "Alamofire", packageURL: "https://github.com/Alamofire/Alamofire", products: ["Alamofire"],
+                     sourceLink: "https://github.com/Alamofire/Alamofire/blob/4.8.0/Package.swift", minVersion: "4.8.0"),
+        MappingEntry(pod: "Charts", packageURL: "https://github.com/danielgindi/Charts", products: ["Charts"],
+                     sourceLink: "https://github.com/danielgindi/Charts/blob/v3.0.5/Package.swift", minVersion: "3.0.5",
+                     notes: "From 5.0.0 the pod and the product are called DGCharts."),
+        MappingEntry(pod: "Firebase/Crashlytics", packageURL: "https://github.com/firebase/firebase-ios-sdk",
+                     products: ["FirebaseCrashlytics"],
+                     sourceLink: "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift", minVersion: "7.0.0"),
+        MappingEntry(pod: "Moya", packageURL: "https://github.com/Moya/Moya", products: ["Moya"],
+                     sourceLink: "https://github.com/Moya/Moya/blob/10.0.0/Package.swift", minVersion: "10.0.0"),
+    ])
+
+    private func report(_ lockFile: String = "migrate-mixed", table: MappingTable = Self.table) throws -> MigrationReport {
+        let folder = try podsProject(lockFile)
+        defer { removePodsProject(folder) }
+        return MigrationAdvisor(mapping: table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+    }
+
+    private func item(_ pod: String, in report: MigrationReport) throws -> MigrationItem {
+        try #require(report.items.first { $0.pod == pod })
+    }
+
+    // US-05/AC1: every pod gets a status, one line per pod, not per subspec.
+    @Test func everyPodGetsAStatus() throws {
+        let report = try report()
+        #expect(report.project == "MyApp")
+        #expect(report.items.map(\.pod) == [
+            "Moya",                                                     // Partial
+            "MyLib",                                                    // Local
+            "LegacyKit",                                                // Unknown
+            "Alamofire", "Charts", "Firebase", "FirebaseCore", "FirebaseCrashlytics",
+            "GoogleDataTransport", "GoogleUtilities", "nanopb", "PromisesObjC",  // Ready, by name
+        ])
+        #expect(report.items.map(\.status) == [.partial, .local, .unknown] + Array(repeating: .ready, count: 9))
+        #expect(report.readyCount == 9)
+    }
+
+    @Test func mappedPodIsReadyFromItsLockedVersion() throws {
+        let alamofire = try item("Alamofire", in: report())
+        #expect(alamofire == MigrationItem(
+            pod: "Alamofire", version: "5.8.1", status: .ready,
+            reason: "github.com/Alamofire/Alamofire, product Alamofire",
+            packageURL: "https://github.com/Alamofire/Alamofire", products: ["Alamofire"],
+            nextStep: "Add github.com/Alamofire/Alamofire, product Alamofire, from 5.8.1."))
+    }
+
+    // Charts 3.0.4 is older than the package's first release, 3.0.5, but in the same major version.
+    @Test func olderVersionInTheSameMajorIsReadyFromTheFirstRelease() throws {
+        let charts = try item("Charts", in: report())
+        #expect(charts.status == .ready)
+        #expect(charts.nextStep == "Add github.com/danielgindi/Charts, product Charts, from 3.0.5. "
+                + "From 5.0.0 the pod and the product are called DGCharts.")
+    }
+
+    @Test func packageOnlyAfterAMajorUpdateIsPartial() throws {
+        let moya = try item("Moya", in: report())
+        #expect(moya.status == .partial)
+        #expect(moya.reason == "Swift package from 10.0.0 (major update)")
+        #expect(moya.nextStep == "Plan the 9 → 10 upgrade, then add github.com/Moya/Moya, product Moya, from 10.0.0.")
+    }
+
+    @Test func pathPodIsLocal() throws {
+        let myLib = try item("MyLib", in: report())
+        #expect(myLib == MigrationItem(pod: "MyLib", version: nil, status: .local, reason: "../MyLib",
+                                       packageURL: nil, products: [], nextStep: "Add a Package.swift to ../MyLib."))
+    }
+
+    @Test func podNotInTheTableIsUnknown() throws {
+        let legacyKit = try item("LegacyKit", in: report())
+        #expect(legacyKit.status == .unknown)
+        #expect(legacyKit.reason == "Not in depview's list, and not checked online")
+        #expect(legacyKit.nextStep == "Look for a Package.swift in its repository.")
+    }
+
+    // US-04/AC4: Firebase/CoreOnly comes in through Firebase/Crashlytics, so only Crashlytics counts.
+    @Test func onlyTheSubspecsThePodfileListsCount() throws {
+        let firebase = try item("Firebase", in: report())
+        #expect(firebase.status == .ready)
+        #expect(firebase.products == ["FirebaseCrashlytics"])
+        #expect(firebase.nextStep == "Add github.com/firebase/firebase-ios-sdk, product FirebaseCrashlytics, from 10.18.0.")
+    }
+
+    // US-05/AC6: FirebaseCore, GoogleUtilities, nanopb and the others come in only through
+    // Firebase, so they move with it, through any number of pods in between.
+    @Test func podsThatOnlyComeWithReadyPodsAreReady() throws {
+        let report = try report()
+        for pod in ["FirebaseCore", "FirebaseCrashlytics", "GoogleDataTransport", "GoogleUtilities", "nanopb", "PromisesObjC"] {
+            let item = try item(pod, in: report)
+            #expect(item.status == .ready, "\(pod)")
+            #expect(item.reason == "comes with Firebase", "\(pod)")
+            #expect(item.nextStep == "Nothing to add: it comes with Firebase.", "\(pod)")
+            #expect(item.packageURL == nil, "\(pod)")
+        }
+    }
+
+    // When Firebase needs a major update, what it brings in needs it too.
+    @Test func podsThatComeWithAPartialPodArePartial() throws {
+        let lockFile = try lockFile("migrate-mixed").replacingOccurrences(of: "10.18.0", with: "6.34.0")
+        let folder = try podsProject(lockFile: lockFile)
+        defer { removePodsProject(folder) }
+        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        #expect(try item("Firebase", in: report).status == .partial)
+        #expect(try item("FirebaseCore", in: report).status == .partial)
+        #expect(try item("FirebaseCore", in: report).nextStep == "Nothing to add: it moves with Firebase.")
+    }
+
+    // Without an entry for Firebase/Crashlytics, Firebase is Unknown, and so is everything it brings in.
+    @Test func podsThatComeWithAnUnknownPodKeepTheirOwnStatus() throws {
+        let table = MappingTable(Self.table.entries.values.filter { $0.pod != "Firebase/Crashlytics" })
+        let report = try report(table: table)
+        #expect(try item("Firebase", in: report).status == .unknown)
+        #expect(try item("nanopb", in: report).status == .unknown)
+    }
+
+    // A subspec the table doesn't list makes the pod Unknown; the listed ones still show.
+    @Test func subspecTheTableDoesntListIsUnknown() throws {
+        let lockFile = try lockFile("migrate-mixed").replacingOccurrences(
+            of: "  - Firebase/Crashlytics (~> 10.18)\n",
+            with: "  - Firebase/Crashlytics (~> 10.18)\n  - Firebase/DynamicLinks (~> 10.18)\n")
+            .replacingOccurrences(of: "  - FirebaseCore (10.18.0):",
+                                  with: "  - Firebase/DynamicLinks (10.18.0):\n    - Firebase/CoreOnly\n  - FirebaseCore (10.18.0):")
+        let folder = try podsProject(lockFile: lockFile)
+        defer { removePodsProject(folder) }
+        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        let firebase = try item("Firebase", in: report)
+        #expect(firebase.status == .unknown)
+        #expect(firebase.reason == "depview's list doesn't cover Firebase/DynamicLinks")
+        #expect(firebase.products == ["FirebaseCrashlytics"])
+        #expect(firebase.nextStep == "Look for Firebase/DynamicLinks in github.com/firebase/firebase-ios-sdk, or keep it in CocoaPods.")
+    }
+
+    @Test func subspecWithoutAProductIsPartial() throws {
+        let table = MappingTable(Array(Self.table.entries.values) + [
+            MappingEntry(pod: "LegacyKit", packageURL: "https://github.com/acme/LegacyKit", products: [],
+                         sourceLink: "https://github.com/acme/LegacyKit/blob/2.0.0/Package.swift",
+                         notes: "Its Swift package leaves out the Objective-C part."),
+        ])
+        let legacyKit = try item("LegacyKit", in: report(table: table))
+        #expect(legacyKit.status == .partial)
+        #expect(legacyKit.reason == "No Swift package product for LegacyKit")
+        #expect(legacyKit.nextStep == "Keep LegacyKit in CocoaPods until the package has it, or replace it. "
+                + "Its Swift package leaves out the Objective-C part.")
+    }
+
+    // US-05/AC5's case: every pod is Ready.
+    @Test func reportWithOnlyReadyPods() throws {
+        let folder = try podsProject(lockFile: """
+            PODS:
+              - Alamofire (5.8.1)
+
+            DEPENDENCIES:
+              - Alamofire (~> 5.8)
+
+            COCOAPODS: 1.15.2
+            """)
+        defer { removePodsProject(folder) }
+        let report = MigrationAdvisor(mapping: Self.table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+        #expect(report.readyCount == report.items.count)
+        #expect(report.items.count == 1)
+    }
+
+    @Test(arguments: [
+        ("/Users/dev/App/../MyLib", "/Users/dev/App", "../MyLib"),
+        ("/Users/dev/App/Modules/Kit", "/Users/dev/App", "Modules/Kit"),
+        ("/Users/dev/Shared/Kit", "/Users/dev/App/iOS", "../../Shared/Kit"),
+        ("/Users/dev/App", "/Users/dev/App", "."),
+    ])
+    func relativePaths(path: String, base: String, expected: String) {
+        #expect(MigrationAdvisor.relativePath(of: path, from: base) == expected)
+    }
+
+    @Test func urlsAreShownWithoutTheScheme() {
+        #expect(MigrationAdvisor.display("https://github.com/Alamofire/Alamofire.git") == "github.com/Alamofire/Alamofire")
+        #expect(MigrationAdvisor.display("https://github.com/Alamofire/Alamofire/") == "github.com/Alamofire/Alamofire")
+    }
+}

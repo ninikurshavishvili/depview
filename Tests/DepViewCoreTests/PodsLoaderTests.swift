@@ -3,26 +3,10 @@ import Testing
 @testable import DepViewCore
 
 /// A MyApp folder in a new temporary folder, with `text` as its Podfile.lock.
-private func project(lockFile text: String) throws -> URL {
-    let folder = try temporaryFolder().appendingPathComponent("MyApp")
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    try Data(text.utf8).write(to: folder.appendingPathComponent("Podfile.lock"))
-    return folder
-}
-
-/// A MyApp folder whose Podfile.lock is `Fixtures/<name>.lock`.
-private func project(_ name: String) throws -> URL {
-    try project(lockFile: try lockFile(name))
-}
-
-private func remove(_ project: URL) {
-    try? FileManager.default.removeItem(at: project.deletingLastPathComponent())
-}
-
 struct PodsLoaderTests {
     @Test func aDirectPodIsAChildOfTheRoot() throws {
-        let folder = try project("pods-tiny")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-tiny")
+        defer { removePodsProject(folder) }
         let graph = try PodsLoader().load(from: folder)
 
         let root = try #require(graph.nodes[graph.rootID])
@@ -39,8 +23,8 @@ struct PodsLoaderTests {
     }
 
     @Test func readsTheLockFileOrItsFolder() throws {
-        let folder = try project("pods-tiny")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-tiny")
+        defer { removePodsProject(folder) }
         let fromFolder = try PodsLoader().load(from: folder)
         let fromFile = try PodsLoader().load(from: folder.appendingPathComponent("Podfile.lock"))
         #expect(fromFolder.rootID == fromFile.rootID)
@@ -48,8 +32,8 @@ struct PodsLoaderTests {
     }
 
     @Test func aPathPodIsLocalWithNoPin() throws {
-        let folder = try project("pods-external")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-external")
+        defer { removePodsProject(folder) }
         let myLib = try #require(try PodsLoader().load(from: folder).nodes["MyLib"])
         #expect(myLib.isLocal)
         #expect(myLib.pin == nil)
@@ -59,8 +43,8 @@ struct PodsLoaderTests {
     }
 
     @Test func aBranchPodKeepsItsCommit() throws {
-        let folder = try project("pods-external")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-external")
+        defer { removePodsProject(folder) }
         let foo = try #require(try PodsLoader().load(from: folder).nodes["Foo"])
         #expect(foo.pin == .branch)
         #expect(foo.version == "main")
@@ -70,8 +54,8 @@ struct PodsLoaderTests {
     }
 
     @Test func aCommitPodShowsTheShortCommit() throws {
-        let folder = try project("pods-external")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-external")
+        defer { removePodsProject(folder) }
         let bar = try #require(try PodsLoader().load(from: folder).nodes["Bar"])
         #expect(bar.pin == .commit)
         #expect(bar.versionText == "commit 9f2c1e7")
@@ -79,8 +63,8 @@ struct PodsLoaderTests {
     }
 
     @Test func aTagPodIsARelease() throws {
-        let folder = try project("pods-external")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-external")
+        defer { removePodsProject(folder) }
         let baz = try #require(try PodsLoader().load(from: folder).nodes["Baz"])
         #expect(baz.pin == .release)
         #expect(baz.version == "2.1.0")
@@ -89,8 +73,8 @@ struct PodsLoaderTests {
 
     @Test func quotedEntriesGiveTheSameGraph() throws {
         // One folder for both, since the root's url is the folder.
-        let folder = try project("pods-quoted")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-quoted")
+        defer { removePodsProject(folder) }
         let fromQuoted = try PodsLoader().load(from: folder)
         try Data(try lockFile("pods-tiny").utf8).write(to: folder.appendingPathComponent("Podfile.lock"))
         let fromPlain = try PodsLoader().load(from: folder)
@@ -98,8 +82,8 @@ struct PodsLoaderTests {
     }
 
     @Test func theSameFileGivesTheSameGraph() throws {
-        let folder = try project("pods-external")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-external")
+        defer { removePodsProject(folder) }
         let first = try PodsLoader().load(from: folder)
         let second = try PodsLoader().load(from: folder)
         #expect(first.nodes == second.nodes)
@@ -108,7 +92,7 @@ struct PodsLoaderTests {
 
     // With subspecs apart, a dependency on the pod itself means its subspecs in PODS.
     @Test func aDependencyOnAPodWithSubspecsMeansItsSubspecs() throws {
-        let folder = try project(lockFile: """
+        let folder = try podsProject(lockFile: """
             PODS:
               - App (1.0.0):
                 - Kit
@@ -123,7 +107,7 @@ struct PodsLoaderTests {
               App:
                 :path: "."
             """)
-        defer { remove(folder) }
+        defer { removePodsProject(folder) }
         let graph = try PodsLoader(keepsSubspecs: true).load(from: folder)
         #expect(graph.nodes["App"]?.children == ["Kit/Core", "Kit/UI"])
     }
@@ -131,8 +115,8 @@ struct PodsLoaderTests {
     // Firebase/Analytics needs Firebase/Core, which needs FirebaseAnalytics: only that last
     // one is another pod.
     @Test func subspecsShowAsTheirPod() throws {
-        let folder = try project("pods-firebase")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-firebase")
+        defer { removePodsProject(folder) }
         let graph = try PodsLoader().load(from: folder)
 
         #expect(graph.nodes[graph.rootID]?.children == ["Firebase"])
@@ -145,8 +129,8 @@ struct PodsLoaderTests {
     }
 
     @Test func keepsSubspecsApartWhenAsked() throws {
-        let folder = try project("pods-firebase")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-firebase")
+        defer { removePodsProject(folder) }
         let graph = try PodsLoader(keepsSubspecs: true).load(from: folder)
 
         #expect(graph.nodes[graph.rootID]?.children == ["Firebase/Analytics", "Firebase/Crashlytics"])
@@ -156,8 +140,8 @@ struct PodsLoaderTests {
     }
 
     @Test func licensesComeFromThePodsFolder() throws {
-        let folder = try project("pods-firebase")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-firebase")
+        defer { removePodsProject(folder) }
         let core = folder.appendingPathComponent("Pods/FirebaseCore")
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try Data("Apache License\nVersion 2.0, January 2004".utf8).write(to: core.appendingPathComponent("LICENSE"))
@@ -167,8 +151,8 @@ struct PodsLoaderTests {
     }
 
     @Test func aFileThatIsntALockFileThrows() throws {
-        let folder = try project("pods-invalid")
-        defer { remove(folder) }
+        let folder = try podsProject("pods-invalid")
+        defer { removePodsProject(folder) }
         let file = folder.appendingPathComponent("Podfile.lock")
         #expect(throws: DepViewError.unreadablePodfileLock(path: file.path)) {
             try PodsLoader().load(from: folder)

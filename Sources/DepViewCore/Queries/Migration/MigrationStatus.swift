@@ -41,4 +41,7 @@ public enum MigrationStatus: String, CaseIterable, Codable, Sendable {
 
     /// "✓ Ready".
     public var label: String { symbol + " " + title }
+
+    /// Position in the report: 0 for the worst status.
+    var rank: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
 }
