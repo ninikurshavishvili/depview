@@ -13,6 +13,9 @@ public struct DependencyNode: Hashable, Sendable {
     public var children: [String]  // ids of direct dependencies
     /// nil for a package in a local folder, which isn't pinned.
     public var pin: Pin? = nil
+    /// For a branch or commit pin, the full commit a lock file records, like CocoaPods'
+    /// CHECKOUT OPTIONS. Kept so a branch can be shown with the commit it's on.
+    public var commit: String? = nil
     /// The license's SPDX id, e.g. "MIT", from the package's license file. nil when unknown.
     public var license: String? = nil
 }

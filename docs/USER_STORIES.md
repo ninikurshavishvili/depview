@@ -10,7 +10,7 @@ Testing test, named in the task.
 | Milestone | Outcome | Stories | Release | Status |
 | --- | --- | --- | --- | --- |
 | M0 | Docs and `CLAUDE.md` in the repo | — | — | Done |
-| M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Backlog |
+| M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Done |
 | M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Backlog |
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Backlog |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | — | Backlog |
@@ -50,11 +50,11 @@ Requirements: `FR-01`–`FR-04`, `NFR-01`, `NFR-03`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-04 | Fixtures: `pods-tiny.lock`, `pods-firebase.lock` (subspecs), `pods-external.lock` (path, git branch, git commit), `pods-quoted.lock`, `pods-invalid.lock` | — | Backlog |
-| T-05 | `PodfileLock` reader for the YAML subset CocoaPods writes (top-level keys, `- item` lists, nested `- dep` lists, `key: value` maps) | `PodfileLockTests` | Backlog |
-| T-06 | `PodsLoader: GraphLoader` → `DependencyGraph` (root = project name) | `PodsLoaderTests` AC1, AC4, AC5, AC8 | Backlog |
-| T-07 | Subspec grouping and `--subspecs` option in the core | AC2, AC3 | Backlog |
-| T-08 | New error case with message, hint and exit code 1 | `ErrorTests` AC7 | Backlog |
+| T-04 | Fixtures: `pods-tiny.lock`, `pods-firebase.lock` (subspecs), `pods-external.lock` (path, git branch, git commit), `pods-quoted.lock`, `pods-invalid.lock` | — | Done |
+| T-05 | `PodfileLock` reader for the YAML subset CocoaPods writes (top-level keys, `- item` lists, nested `- dep` lists, `key: value` maps) | `PodfileLockTests` | Done |
+| T-06 | `PodsLoader: GraphLoader` → `DependencyGraph` (root = project name) | `PodsLoaderTests` AC1, AC4, AC5, AC8 | Done |
+| T-07 | Subspec grouping and `--subspecs` option in the core | AC2, AC3 | Done |
+| T-08 | New error case with message, hint and exit code 1 | `ErrorTests`, `PodsLoaderTests` AC7 | Done |
 
 ## M2 — One graph for pods and packages (v1.2.0)
 

@@ -1,0 +1,57 @@
+PODS:
+  - Alamofire (5.8.1)
+  - Bar (0.9.0)
+  - Baz (2.1.0)
+  - Foo (1.2.0):
+    - Alamofire (~> 5.8)
+  - MyLib (0.1.0):
+    - SnapKit (~> 5.6)
+  - SnapKit (5.6.0)
+
+DEPENDENCIES:
+  - Alamofire (~> 5.8)
+  - Bar (from `https://github.com/acme/Bar.git`, commit `9f2c1e7d4b8a6f3e2d1c0b9a8f7e6d5c4b3a2f1e`)
+  - Baz (from `https://github.com/acme/Baz.git`, tag `2.1.0`)
+  - Foo (from `https://github.com/acme/Foo.git`, branch `main`)
+  - MyLib (from `../MyLib`)
+
+SPEC REPOS:
+  trunk:
+    - Alamofire
+    - SnapKit
+
+EXTERNAL SOURCES:
+  Bar:
+    :commit: 9f2c1e7d4b8a6f3e2d1c0b9a8f7e6d5c4b3a2f1e
+    :git: https://github.com/acme/Bar.git
+  Baz:
+    :git: https://github.com/acme/Baz.git
+    :tag: 2.1.0
+  Foo:
+    :branch: main
+    :git: https://github.com/acme/Foo.git
+  MyLib:
+    :path: "../MyLib"
+
+CHECKOUT OPTIONS:
+  Bar:
+    :commit: 9f2c1e7d4b8a6f3e2d1c0b9a8f7e6d5c4b3a2f1e
+    :git: https://github.com/acme/Bar.git
+  Baz:
+    :git: https://github.com/acme/Baz.git
+    :tag: 2.1.0
+  Foo:
+    :commit: 0687f71c3e5b2a9d8f6e4c1b7a0d9e8f2c5b3a14
+    :git: https://github.com/acme/Foo.git
+
+SPEC CHECKSUMS:
+  Alamofire: ba2062e4926e8c35a53ef529b0cfd3854757d9d3
+  Bar: aa5515f2e41058749261ff8f7070b371dad3a09b
+  Baz: a1031402dd3ec82c17927e4a2748a11d4a00df65
+  Foo: 93a08930bbc572599d2a2bdbf5dfceb83cae4011
+  MyLib: a02b5df51c813138c1c32e3bee6dbc368e7ea0fa
+  SnapKit: c70b87decd4e0da40cc425341ad01f849812ac71
+
+PODFILE CHECKSUM: 0076d7fd7104dd8e5b817e3c597a498f06c157a3
+
+COCOAPODS: 1.15.2

@@ -16,6 +16,7 @@ struct ErrorTests {
         .severalProjects(path: "/Users/dev/Projects/App", names: ["App.xcodeproj", "Tools.xcodeproj"]),
         .unreadableProject(path: "/Users/dev/Projects/App/App.xcodeproj"),
         .derivedDataNotFound(path: "/Users/dev/Build"),
+        .unreadablePodfileLock(path: "/Users/dev/Projects/App/Podfile.lock"),
     ]
 
     // `hint` isn't optional, so every case has one; this checks none is empty.
