@@ -31,6 +31,7 @@ Xcode shows your packages as a flat list. **depview** shows who depends on whom,
 - **Answers "why".** `depview why` finds the packages that every path to a dependency goes through, and who uses it directly, so you know where to remove it.
 - **A tree you can read.** Each package is printed once, repeats fold into a `↑` line, and `+N` shows how many packages each dependency brings in on its own.
 - **Xcode projects too.** It reads `.xcodeproj` and `.xcworkspace` files, local packages included, without building or changing anything.
+- **CocoaPods too.** It reads `Podfile.lock`, so an app moving from CocoaPods to SwiftPM sees its pods and its Swift packages in one graph.
 - **A health check.** Licenses from each package's license file, the heaviest dependencies, and packages that follow a branch instead of a release.
 - **Export.** Mermaid, Graphviz DOT or JSON, for docs, diagrams and CI.
 - **Made for scripts.** JSON output, `NO_COLOR` support, clear exit codes, and every error comes with a hint.
@@ -75,7 +76,7 @@ depview --generate-completion-script fish > ~/.config/fish/completions/depview.f
 
 ## Usage
 
-Every command takes the project as its last argument: a folder with `Package.swift`, an `.xcodeproj` or an `.xcworkspace`. Without one, depview uses the current folder.
+Every command takes the project as its last argument: a folder with `Package.swift`, an `.xcodeproj`, an `.xcworkspace` or a `Podfile.lock`, or the path to one of them. Without one, depview uses the current folder.
 
 | Command | Answers |
 |---|---|
@@ -134,7 +135,7 @@ This is Ice Cubes' graph, drawn by Graphviz from `depview export --format dot`. 
   <a href="Assets/graph.svg"><img src="Assets/graph.svg" alt="Ice Cubes' full dependency graph drawn by Graphviz: 31 packages, with most arrows ending at Models" width="100%"></a>
 </p>
 
-The JSON lists every package once with its version, how that version was chosen (`release`, `branch` or `commit`), its URL, license and dependencies.
+The JSON lists every package once with its version, how that version was chosen (`release`, `branch` or `commit`), its URL, license, `source` (`spm` or `pod`) and dependencies.
 
 GitHub draws Mermaid diagrams in Markdown files, so you can paste the output into a README between ` ```mermaid ` fences.
 
@@ -156,6 +157,34 @@ Until then, depview shows only your direct dependencies, with a warning. If you 
 
 For Xcode projects, depview doesn't download anything or change the project, so it works offline.
 
+## CocoaPods
+
+When a `Podfile.lock` sits next to your `.xcworkspace`, depview reads it too and puts your pods in the same graph as your Swift packages. A folder with only a `Podfile.lock`, or the path to one, shows just the pods:
+
+```bash
+depview tree Podfile.lock
+```
+
+```text
+MyApp  7 pods · 1 direct · 5 levels
+└── Firebase 10.18.0 pod                    +6
+    ├── FirebaseAnalytics 10.18.0 pod       +1
+    │   ├── FirebaseCore 10.18.0 pod
+    │   │   └── GoogleUtilities 7.12.0 pod  +1
+    │   │       └── PromisesObjC 2.3.1 pod
+    …
+```
+
+- **In the tree,** a pod has a dim `pod` tag after its version, and the summary counts pods and Swift packages apart: `13 packages (4 pods, 9 Swift packages)`.
+- **Subspecs,** like `Firebase/Analytics`, are shown as their pod. `--subspecs` shows each one on its own.
+- **Versions and pins** come from the lock file: a pod from `:git` with a branch or a commit is yellow, like a Swift package, and a pod from `:path` is a local one.
+- **`why`, `stats` and `export`** work on pods the same way. `stats` adds a `Sources` line, like `4 pods, 9 Swift packages`, and the JSON gives each package a `source`.
+- **Licenses** come from each pod's folder in `Pods/`, when `pod install` has made one.
+
+If a pod and a Swift package have the same name, which happens halfway through a move, both stay in the graph; the pod's id starts with `pod:`, as in `depview why pod:nanopb`.
+
+depview doesn't run `pod` or read the `Podfile`. If there's no `Podfile.lock`, run `pod install` first.
+
 ## How it works
 
 - **Every path goes through:** depview builds the graph's [dominator tree](https://en.wikipedia.org/wiki/Dominator_(graph_theory)) with Cooper, Harvey and Kennedy's *A Simple, Fast Dominance Algorithm*, the same idea compilers use for control flow. A package's chain of dominators is the list of packages that every path from your project to it has to pass through.
@@ -176,7 +205,7 @@ Every error comes with a hint for fixing it.
 
 ## Coming next
 
-- CocoaPods: reading `Podfile.lock`, so projects moving from CocoaPods to SwiftPM can see both.
+- `depview migrate`: for each pod, whether it has a Swift package to move to.
 - `depview browse`: an interactive screen to move through the tree, with details for the selected package.
 
 ## Contributing
