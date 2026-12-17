@@ -1,0 +1,24 @@
+MyApp: 9 of 12 pods can move to Swift Package Manager now.
+
+~ Partial (1)
+  Moya 9.0.0                   Swift package from 10.0.0 (major update)
+                               → Plan the 9 → 10 upgrade, then add
+                                 github.com/Moya/Moya, product Moya, from
+                                 10.0.0.
+⌂ Local (1)
+  MyLib                        ../MyLib
+                               → Add a Package.swift to ../MyLib.
+? Unknown (1)
+  LegacyKit 1.4.0              Not in depview's list, and not checked online
+                               → Look for a Package.swift in its repository.
+✓ Ready (9)
+  Alamofire 5.8.1              github.com/Alamofire/Alamofire, product Alamofire
+  Charts 3.0.4                 github.com/danielgindi/Charts, product Charts
+  Firebase 10.18.0             github.com/firebase/firebase-ios-sdk, product
+                               FirebaseCrashlytics
+  FirebaseCore 10.18.0         comes with Firebase
+  FirebaseCrashlytics 10.18.0  comes with Firebase
+  GoogleDataTransport 9.3.0    comes with Firebase
+  GoogleUtilities 7.12.0       comes with Firebase
+  nanopb 2.30909.1             comes with Firebase
+  PromisesObjC 2.3.1           comes with Firebase

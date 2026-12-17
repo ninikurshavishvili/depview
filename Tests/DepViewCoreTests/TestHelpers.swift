@@ -200,3 +200,27 @@ func makeGraph(root: String, edges: [String: [String]]) -> DependencyGraph {
     }
     return DependencyGraph(rootID: root, nodes: nodes)
 }
+
+extension MappingTable {
+    /// A small mapping table for tests, so they don't change when the bundled one grows.
+    /// Moya's first release with a Swift package is 10.0.0, so 9.x needs a major update.
+    static let forTests = MappingTable([
+        MappingEntry(pod: "Alamofire", packageURL: "https://github.com/Alamofire/Alamofire", products: ["Alamofire"],
+                     sourceLink: "https://github.com/Alamofire/Alamofire/blob/4.8.0/Package.swift", minVersion: "4.8.0"),
+        MappingEntry(pod: "Charts", packageURL: "https://github.com/danielgindi/Charts", products: ["Charts"],
+                     sourceLink: "https://github.com/danielgindi/Charts/blob/v3.0.5/Package.swift", minVersion: "3.0.5",
+                     notes: "From 5.0.0 the pod and the product are called DGCharts."),
+        MappingEntry(pod: "Firebase/Crashlytics", packageURL: "https://github.com/firebase/firebase-ios-sdk",
+                     products: ["FirebaseCrashlytics"],
+                     sourceLink: "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift", minVersion: "7.0.0"),
+        MappingEntry(pod: "Moya", packageURL: "https://github.com/Moya/Moya", products: ["Moya"],
+                     sourceLink: "https://github.com/Moya/Moya/blob/10.0.0/Package.swift", minVersion: "10.0.0"),
+    ])
+}
+
+/// The report for `Fixtures/<name>.lock` with `MappingTable.forTests`.
+func migrationReport(_ name: String = "migrate-mixed", table: MappingTable = .forTests) throws -> MigrationReport {
+    let folder = try podsProject(name)
+    defer { removePodsProject(folder) }
+    return MigrationAdvisor(mapping: table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+}
