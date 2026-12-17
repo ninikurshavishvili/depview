@@ -69,6 +69,41 @@ struct MigrationRendererTests {
             """)
     }
 
+    // US-05/AC3.
+    @Test func markdownReport() throws {
+        try expectSnapshot(MigrationRenderer.markdown(migrationReport()), named: "migrate-mixed.migrate.md")
+    }
+
+    @Test func markdownEscapesBars() {
+        let report = MigrationReport(project: "MyApp", items: [
+            MigrationItem(pod: "A", version: nil, status: .unknown, reason: "a | b", packageURL: nil, products: [],
+                          nextStep: "Next."),
+        ])
+        #expect(MigrationRenderer.markdown(report).hasSuffix("| ? Unknown | `A` |  | a \\| b | Next. |"))
+    }
+
+    // US-05/AC4.
+    @Test func jsonReport() throws {
+        try expectSnapshot(MigrationRenderer.json(migrationReport()), named: "migrate-mixed.migrate.json")
+    }
+
+    @Test func jsonHasEveryKeyForEveryPod() throws {
+        let data = Data(try MigrationRenderer.json(migrationReport()).utf8)
+        let document = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(document["schemaVersion"] as? Int == 1)
+        #expect(document["project"] as? String == "MyApp")
+        #expect(document["summary"] as? [String: Int] == ["pods": 12, "ready": 9])
+        let pods = try #require(document["pods"] as? [[String: Any]])
+        #expect(pods.count == 12)
+        for pod in pods {
+            #expect(Set(pod.keys) == ["pod", "version", "status", "reason", "packageURL", "products", "nextStep"])
+        }
+        let myLib = try #require(pods.first { $0["pod"] as? String == "MyLib" })
+        #expect(myLib["version"] is NSNull)
+        #expect(myLib["packageURL"] is NSNull)
+        #expect(myLib["status"] as? String == "local")
+    }
+
     @Test func noPods() {
         #expect(MigrationRenderer().text(report([])) == "MyApp has no pods.")
     }
