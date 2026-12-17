@@ -33,6 +33,18 @@ struct ExportTests {
         try expectSnapshot(JSONRenderer().render(graph), named: "spm-medium.export.json")
     }
 
+    @Test func jsonWithPodsAndPackages() throws {
+        let demo = try DemoProject(workspace: true, pods: true)
+        defer { demo.remove() }
+        var loader = XcodeLoader()
+        loader.derivedDataRoot = demo.derivedDataRoot
+        loader.manifestReader = FakeManifests()
+        // The temporary folder changes every run, so the snapshot has a placeholder.
+        let json = try JSONRenderer().render(loader.load(from: demo.project))
+            .replacingOccurrences(of: demo.folder.path, with: "$PROJECT")
+        try expectSnapshot(json, named: "xcode-demo-pods.export.json")
+    }
+
     @Test func quotesInNamesAreEscaped() {
         let graph = makeGraph(root: "app", edges: ["app": [#"say"hi"#], #"say"hi"#: []])
         #expect(MermaidRenderer().render(graph).contains(#"n1["say#quot;hi"]"#))
@@ -51,6 +63,8 @@ struct ExportTests {
         #expect(packages[0]["version"] is NSNull)
         #expect(packages[0]["pin"] is NSNull)
         #expect(packages[0]["license"] is NSNull)
+        #expect(packages[0]["source"] is NSNull)
+        #expect(packages[1]["source"] as? String == "spm")
         #expect(packages[1]["version"] as? String == "1.8.2")
         #expect(packages[1]["pin"] as? String == "release")
         #expect(packages[0]["dependencies"] as? [String] == ["swift-argument-parser"])
