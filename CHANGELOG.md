@@ -6,6 +6,7 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ### Added
 
+- depview's core reads `Podfile.lock`, with no Ruby or CocoaPods needed: pods with their versions and dependencies, subspecs grouped under their pod, and local, branch, commit and tag pins. The commands don't show pods yet.
 - `docs/`, the source of truth for CocoaPods support and `depview migrate`:
   - `docs/README.md`: the docs index, the order of precedence and the identifiers.
   - `docs/PRODUCT_REQUIREMENTS.md`: what depview does today, the CocoaPods goal, and the `FR-` and `NFR-` requirements.
