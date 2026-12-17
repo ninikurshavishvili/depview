@@ -1,5 +1,5 @@
 /// Writes a graph as a Mermaid flowchart, which GitHub renders inside Markdown.
-public struct MermaidRenderer {
+public struct MermaidRenderer: Sendable {
     public init() {}
 
     public func render(_ graph: DependencyGraph) -> String {

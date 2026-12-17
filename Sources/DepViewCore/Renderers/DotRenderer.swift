@@ -1,5 +1,5 @@
 /// Writes a graph in Graphviz DOT, e.g. for `dot -Tsvg graph.dot -o graph.svg`.
-public struct DotRenderer {
+public struct DotRenderer: Sendable {
     public init() {}
 
     public func render(_ graph: DependencyGraph) -> String {

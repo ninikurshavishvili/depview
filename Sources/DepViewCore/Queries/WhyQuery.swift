@@ -1,5 +1,5 @@
 /// Finds the chains of packages that pull a package into the graph.
-public struct WhyQuery {
+public struct WhyQuery: Sendable {
     public static let defaultLimit = 5
 
     /// The most paths to list. nil lists them all.

@@ -1,5 +1,5 @@
 /// Draws a graph as an indented tree with box-drawing characters.
-public struct TreeRenderer {
+public struct TreeRenderer: Sendable {
     public var maxDepth: Int?
     public var showVersions: Bool
     /// The counts after the root's name.

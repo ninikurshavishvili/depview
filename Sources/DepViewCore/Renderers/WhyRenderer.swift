@@ -1,6 +1,6 @@
 /// Prints a `why` result: the answer first (how many paths, what they all go through,
 /// who uses the package directly), then the shortest paths.
-public struct WhyRenderer {
+public struct WhyRenderer: Sendable {
     public var style: Style
     public init(style: Style = .plain) { self.style = style }
 
