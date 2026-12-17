@@ -18,7 +18,8 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ]
         ),
-        .target(name: "DepViewCore"),
+        // Compiled into the binary, since the Homebrew formula installs only the binary.
+        .target(name: "DepViewCore", resources: [.embedInCode("Resources/pod-spm-map.json")]),
         .testTarget(
             name: "DepViewCoreTests",
             dependencies: ["DepViewCore"],
