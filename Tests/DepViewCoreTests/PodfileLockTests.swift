@@ -97,10 +97,21 @@ struct PodfileLockTests {
     }
 
     @Test(arguments: [
+        ("pods-tiny", ["Alamofire", "AlamofireImage", "SnapKit"]),
+        ("pods-firebase", ["Firebase/Analytics", "Firebase/Crashlytics"]),
+        ("pods-external", ["Alamofire", "Bar", "Baz", "Foo", "MyLib"]),
+    ])
+    func readsDependenciesAsTheDirectPods(_ name: String, _ direct: [String]) throws {
+        let lock = try #require(PodfileLock(try lockFile(name)))
+        #expect(lock.directPods == direct)
+    }
+
+    @Test(arguments: [
         "PODS:\n  - Alamofire\n",                       // no version
         "PODS:\n  - Alamofire 5.8.1\n",                 // no brackets
         "PODS:\n  - Alamofire (5.8.1):\n    Core: 1\n",  // a map instead of a list of dependencies
         "PODS:\n  Alamofire: 5.8.1\n",                  // a map instead of a list of pods
+        "PODS:\n  - Alamofire (5.8.1)\nDEPENDENCIES:\n  - Alamofire 5.8\n",  // a dependency with no brackets
     ])
     func rejectsAPodItCantRead(_ text: String) {
         #expect(PodfileLock(text) == nil)

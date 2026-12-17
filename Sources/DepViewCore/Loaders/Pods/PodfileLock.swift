@@ -12,6 +12,9 @@ struct PodfileLock: Equatable, Sendable {
 
     /// PODS: every pod and subspec pod install resolved, in the file's order.
     var pods: [Pod] = []
+    /// DEPENDENCIES: the pods and subspecs the Podfile asks for, by name. These are the
+    /// project's direct pods.
+    var directPods: [String] = []
     /// COCOAPODS: the version of CocoaPods that wrote the file.
     var cocoaPodsVersion: String?
 
@@ -25,6 +28,13 @@ struct PodfileLock: Equatable, Sendable {
         for item in pods {
             guard let pod = Pod(item) else { return nil }
             self.pods.append(pod)
+        }
+
+        // "Alamofire (~> 5.8)", or "MyLib (from `../MyLib`)": only the name matters here.
+        guard let dependencies = (document["DEPENDENCIES"] ?? .list([])).items else { return nil }
+        for item in dependencies {
+            guard let text = item.text, let dependency = Self.nameAndDetail(text) else { return nil }
+            directPods.append(dependency.name)
         }
 
         if let version = document["COCOAPODS"] {
