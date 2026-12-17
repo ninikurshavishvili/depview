@@ -15,6 +15,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     case derivedDataNotFound(path: String)
     case unreadablePodfileLock(path: String)
     case invalidMappingTable(reason: String)
+    case noPodfileLock(path: String)
 
     public var message: String {
         switch self {
@@ -31,6 +32,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .derivedDataNotFound(let path): "No resolved packages in \(path)."
         case .unreadablePodfileLock(let path): "Couldn't read \(path) as a Podfile.lock."
         case .invalidMappingTable(let reason): "depview's list of pods with a Swift package is broken: \(reason)."
+        case .noPodfileLock(let path): "No Podfile.lock in \(path)."
         }
     }
 
@@ -55,6 +57,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .unreadablePodfileLock:
             "Pass the Podfile.lock that pod install writes next to the Podfile. If there isn't one, run pod install."
         case .invalidMappingTable: "This is a bug in depview. Please open an issue at https://github.com/ninikurshavishvili/depview/issues"
+        case .noPodfileLock:
+            "depview migrate reads the Podfile.lock that pod install writes. Pass the folder it's in, or run pod install first."
         }
     }
 
@@ -63,7 +67,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     public var exitCode: Int32 {
         switch self {
         case .folderNotFound, .noPackageManifest, .packageNotFound, .cannotWriteFile, .noProject,
-             .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock:
+             .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock, .noPodfileLock:
             1
         case .swiftNotFound, .swiftCommandFailed, .unreadableOutput, .invalidMappingTable:
             2

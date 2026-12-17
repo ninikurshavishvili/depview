@@ -8,7 +8,7 @@ struct DepView: ParsableCommand {
         commandName: "depview",
         abstract: "Visualize Swift package dependencies.",
         version: "1.2.0",
-        subcommands: [Tree.self, Why.self, Export.self, Stats.self],
+        subcommands: [Tree.self, Why.self, Export.self, Stats.self, Migrate.self],
         defaultSubcommand: Tree.self
     )
 

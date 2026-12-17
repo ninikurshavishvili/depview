@@ -295,12 +295,21 @@ public struct MigrationAdvisor: Sendable {
 
     /// `path` relative to the folder `base`, like "../MyLib", the way a Podfile writes it.
     static func relativePath(of path: String, from base: String) -> String {
-        let target = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
-        let from = URL(fileURLWithPath: base).standardizedFileURL.pathComponents
+        let target = components(path)
+        let from = components(base)
         var common = 0
         while common < min(target.count, from.count), target[common] == from[common] { common += 1 }
         let parts = Array(repeating: "..", count: from.count - common) + target[common...]
         return parts.isEmpty ? "." : parts.joined(separator: "/")
+    }
+
+    /// A path's components, with "." and ".." resolved without touching the disk. macOS's
+    /// /tmp, /var and /etc are links into /private, and Foundation drops "/private" only from
+    /// paths that exist, so it's dropped here from every path alike.
+    private static func components(_ path: String) -> [String] {
+        var parts = URL(fileURLWithPath: path).standardized.pathComponents
+        if parts.count > 2, parts[1] == "private", ["tmp", "var", "etc"].contains(parts[2]) { parts.remove(at: 1) }
+        return parts
     }
 
     private static func unique(_ items: [String]) -> [String] {

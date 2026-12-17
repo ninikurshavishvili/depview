@@ -18,6 +18,7 @@ struct ErrorTests {
         .derivedDataNotFound(path: "/Users/dev/Build"),
         .unreadablePodfileLock(path: "/Users/dev/Projects/App/Podfile.lock"),
         .invalidMappingTable(reason: "pods[3] has no sourceLink"),
+        .noPodfileLock(path: "/Users/dev/Projects/App"),
     ]
 
     // `hint` isn't optional, so every case has one; this checks none is empty.
