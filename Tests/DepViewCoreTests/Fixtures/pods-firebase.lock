@@ -1,0 +1,62 @@
+PODS:
+  - Firebase/Analytics (10.18.0):
+    - Firebase/Core
+  - Firebase/Core (10.18.0):
+    - Firebase/CoreOnly
+    - FirebaseAnalytics (~> 10.18.0)
+  - Firebase/CoreOnly (10.18.0):
+    - FirebaseCore (= 10.18.0)
+  - Firebase/Crashlytics (10.18.0):
+    - Firebase/CoreOnly
+    - FirebaseCrashlytics (~> 10.18.0)
+  - FirebaseAnalytics (10.18.0):
+    - FirebaseAnalytics/AdIdSupport (= 10.18.0)
+    - FirebaseCore (~> 10.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 7.11)
+    - GoogleUtilities/Network (~> 7.11)
+  - FirebaseAnalytics/AdIdSupport (10.18.0):
+    - FirebaseCore (~> 10.0)
+    - GoogleAppMeasurement (= 10.18.0)
+  - FirebaseCore (10.18.0):
+    - GoogleUtilities/Environment (~> 7.12)
+  - FirebaseCrashlytics (10.18.0):
+    - FirebaseCore (~> 10.5)
+    - GoogleUtilities/Environment (~> 7.8)
+  - GoogleAppMeasurement (10.18.0):
+    - GoogleUtilities/Network (~> 7.11)
+  - GoogleUtilities/AppDelegateSwizzler (7.12.0):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Network
+  - GoogleUtilities/Environment (7.12.0):
+    - PromisesObjC (< 3.0, >= 1.2)
+  - GoogleUtilities/Network (7.12.0):
+    - GoogleUtilities/Reachability
+  - GoogleUtilities/Reachability (7.12.0)
+  - PromisesObjC (2.3.1)
+
+DEPENDENCIES:
+  - Firebase/Analytics
+  - Firebase/Crashlytics
+
+SPEC REPOS:
+  trunk:
+    - Firebase
+    - FirebaseAnalytics
+    - FirebaseCore
+    - FirebaseCrashlytics
+    - GoogleAppMeasurement
+    - GoogleUtilities
+    - PromisesObjC
+
+SPEC CHECKSUMS:
+  Firebase: 32067f11c448155017f443ab7939985ea36e4094
+  FirebaseAnalytics: 5453fc15fb9e6a9c972dbae4d31caed280865068
+  FirebaseCore: 500f9692af2cbe5ab5013b0d7a9d7e6a0ed07ef8
+  FirebaseCrashlytics: 0cdd2e8e42329f0494eb47827a54d260a1904569
+  GoogleAppMeasurement: 05285abfc068f9f36b5318c3f90a522e5e16d34a
+  GoogleUtilities: 2e3e71dfdd9de7cd79b7dda722469e7fcdbfdad2
+  PromisesObjC: 044c30863d29a0e5029b15b7b84bb9295c089f94
+
+PODFILE CHECKSUM: 756c314dfdea727bbda49958f890b5df3a840d1c
+
+COCOAPODS: 1.15.2

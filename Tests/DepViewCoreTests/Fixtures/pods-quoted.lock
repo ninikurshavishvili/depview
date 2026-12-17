@@ -1,0 +1,25 @@
+PODS:
+  - "Alamofire (5.8.1)"
+  - "AlamofireImage (4.3.0)":
+    - "Alamofire (~> 5.8)"
+  - 'SnapKit (5.6.0)'
+
+DEPENDENCIES:
+  - "Alamofire (~> 5.8)"
+  - "AlamofireImage (~> 4.3)"
+  - 'SnapKit (~> 5.6)'
+
+SPEC REPOS:
+  "trunk":
+    - "Alamofire"
+    - "AlamofireImage"
+    - "SnapKit"
+
+SPEC CHECKSUMS:
+  "Alamofire": "ba2062e4926e8c35a53ef529b0cfd3854757d9d3"
+  "AlamofireImage": fed1f658f9f944b512eba3deced400059a7e16f6
+  SnapKit: 'c70b87decd4e0da40cc425341ad01f849812ac71'
+
+PODFILE CHECKSUM: "f7b7d81e8ef9fae4fa1de7551329edaeca4f1604"
+
+COCOAPODS: "1.15.2"
