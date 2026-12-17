@@ -10,11 +10,26 @@ struct PodfileLock: Equatable, Sendable {
         let dependencies: [String]
     }
 
+    /// Where a pod comes from when it isn't from a spec repository like trunk.
+    enum Source: Equatable, Sendable {
+        /// `:path`, relative to the folder that holds the Podfile.
+        case path(String)
+        /// `:git`, with the branch or tag the Podfile asks for, and the commit from
+        /// CHECKOUT OPTIONS (or the one the Podfile asks for).
+        case git(url: String, branch: String?, tag: String?, commit: String?)
+        /// Anything else, like `:podspec` or `:http`, with its options as written.
+        case other([String: String])
+    }
+
     /// PODS: every pod and subspec pod install resolved, in the file's order.
     var pods: [Pod] = []
     /// DEPENDENCIES: the pods and subspecs the Podfile asks for, by name. These are the
     /// project's direct pods.
     var directPods: [String] = []
+    /// SPEC REPOS: the spec repository each pod comes from, like "trunk", by the pod's name.
+    var specRepos: [String: String] = [:]
+    /// EXTERNAL SOURCES, with CHECKOUT OPTIONS: where each other pod comes from, by its name.
+    var externalSources: [String: Source] = [:]
     /// COCOAPODS: the version of CocoaPods that wrote the file.
     var cocoaPodsVersion: String?
 
@@ -37,10 +52,42 @@ struct PodfileLock: Equatable, Sendable {
             directPods.append(dependency.name)
         }
 
+        guard let repos = (document["SPEC REPOS"] ?? .map([])).entries else { return nil }
+        for repo in repos {
+            guard let names = repo.value.items else { return nil }
+            for name in names {
+                guard let name = name.text else { return nil }
+                specRepos[name] = repo.key
+            }
+        }
+
+        guard let sources = Self.options(in: document["EXTERNAL SOURCES"]),
+              let checkouts = Self.options(in: document["CHECKOUT OPTIONS"]) else { return nil }
+        for (pod, options) in sources {
+            externalSources[pod] = Source(options, checkout: checkouts[pod] ?? [:])
+        }
+
         if let version = document["COCOAPODS"] {
             guard let text = version.text else { return nil }
             cocoaPodsVersion = text
         }
+    }
+
+    /// A section that gives each pod options, like `MyLib:` with `:path: "../MyLib"` below
+    /// it, by the pod's name. Empty when the section is missing.
+    private static func options(in section: Value?) -> [String: [String: String]]? {
+        guard let pods = (section ?? .map([])).entries else { return nil }
+        var result: [String: [String: String]] = [:]
+        for pod in pods {
+            guard let entries = pod.value.entries else { return nil }
+            var options: [String: String] = [:]
+            for entry in entries {
+                guard let text = entry.value.text else { return nil }
+                options[entry.key] = text
+            }
+            result[pod.key] = options
+        }
+        return result
     }
 
     /// Splits "Alamofire (5.8.1)" into the name and what's in the brackets, or
@@ -52,6 +99,21 @@ struct PodfileLock: Equatable, Sendable {
         let name = String(text[..<open.lowerBound])
         guard !name.isEmpty, !name.contains(" "), text.hasSuffix(")") else { return nil }
         return (name, String(text[open.upperBound..<text.index(before: text.endIndex)]))
+    }
+}
+
+extension PodfileLock.Source {
+    /// A pod's EXTERNAL SOURCES options, and its CHECKOUT OPTIONS: the commit pod install
+    /// checked out for a branch, or the tag or commit the Podfile asks for.
+    init(_ options: [String: String], checkout: [String: String]) {
+        if let path = options[":path"] {
+            self = .path(path)
+        } else if let url = options[":git"] {
+            self = .git(url: url, branch: options[":branch"], tag: options[":tag"] ?? checkout[":tag"],
+                        commit: checkout[":commit"] ?? options[":commit"])
+        } else {
+            self = .other(options)
+        }
     }
 }
 
