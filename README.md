@@ -180,6 +180,8 @@ depview answers from its own list of widely used pods with a Swift package, in [
 
 Only the subspecs your Podfile lists count, so `pod 'Firebase/Crashlytics'` is FirebaseCrashlytics, whatever it pulls in.
 
+When three or more pods are Unknown for the same reason, the text lists their names together and says what to do once. A pod name too long for its column gets a line of its own.
+
 `--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too.
 
 ## Xcode projects
