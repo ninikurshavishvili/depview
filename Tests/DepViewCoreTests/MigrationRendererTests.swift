@@ -47,6 +47,25 @@ struct MigrationRendererTests {
         }
     }
 
+    // US-05/AC7: a long name gets a line of its own, so it doesn't push everyone's details right.
+    @Test func longNamesGetALineOfTheirOwn() {
+        let text = MigrationRenderer().text(report([("AlignedCollectionViewFlowLayout", .unknown), ("Short", .unknown),
+                                                     ("ExactlyTwentyEightCols", .unknown)]))
+        let lines = text.components(separatedBy: "\n")
+        let column = String(repeating: " ", count: 32)
+        #expect(lines.contains("  AlignedCollectionViewFlowLayout 1.0.0"))
+        #expect(lines.contains("\(column)reason"))
+        #expect(lines.contains("  Short 1.0.0".padding(toLength: 32, withPad: " ", startingAt: 0) + "reason"))
+        // 28 columns still fit on the row.
+        #expect(lines.contains("  ExactlyTwentyEightCols 1.0.0  reason"))
+    }
+
+    // Short names keep the column as narrow as they need.
+    @Test func shortNamesKeepANarrowColumn() {
+        let text = MigrationRenderer().text(report([("A", .local)]))
+        #expect(text.contains("\n  A 1.0.0  reason\n"))
+    }
+
     @Test(arguments: [
         ([("A", MigrationStatus.ready), ("B", .ready), ("C", .ready)], "MyApp: all 3 pods can move to Swift Package Manager."),
         ([("A", MigrationStatus.ready)], "MyApp: its only pod can move to Swift Package Manager."),
