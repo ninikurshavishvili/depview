@@ -8,6 +8,9 @@ public struct MigrationRenderer: Sendable {
     public var verbose: Bool
     /// Long lines wrap at this many columns (D-11).
     public var width = 80
+    /// A pod's name and version take at most this many columns on its row; a longer one
+    /// gets a line of its own, so it doesn't push every pod's details right (US-05/AC7).
+    static let nameWidth = 28
 
     public init(style: Style = .plain, verbose: Bool = false) {
         self.style = style
@@ -35,7 +38,7 @@ public struct MigrationRenderer: Sendable {
 
         // The pod and its version in one column, the reason and next step in the next.
         let names = report.items.map { [$0.pod, $0.version].compactMap { $0 }.joined(separator: " ") }
-        let column = 2 + (names.map(\.count).max() ?? 0) + 2
+        let column = 2 + min(names.map(\.count).max() ?? 0, Self.nameWidth) + 2
         let indent = String(repeating: " ", count: column)
 
         for status in MigrationStatus.allCases {
@@ -43,7 +46,11 @@ public struct MigrationRenderer: Sendable {
             guard !items.isEmpty else { continue }
             lines.append(style.status(status, "\(status.label) (\(items.count))"))
             for (index, item) in items {
-                let first = "  " + names[index].padding(toLength: column - 2, withPad: " ", startingAt: 0)
+                var first = "  " + names[index].padding(toLength: column - 2, withPad: " ", startingAt: 0)
+                if names[index].count > Self.nameWidth {
+                    lines.append("  " + names[index])
+                    first = indent
+                }
                 lines += wrap(item.reason, first: first, rest: indent)
                 if status != .ready || verbose {
                     lines += wrap(item.nextStep, first: indent + style.dim("→") + " ", rest: indent + "  ",

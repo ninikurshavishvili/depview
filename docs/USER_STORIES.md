@@ -124,6 +124,7 @@ Requirements: `FR-09`, `FR-10`, `FR-14`
 | AC4 | `--json` | — | Stable schema: `pod`, `version`, `status`, `reason`, `packageURL`, `products`, `nextStep` |
 | AC5 | Only Ready pods | Summary line | "All N pods can move to Swift Package Manager." |
 | AC6 | A pod the Podfile doesn't list, brought in only by Ready or Partial pods | `depview migrate` | It takes their status, says "comes with" the pods that bring it in, and has nothing to add |
+| AC7 | A pod whose name and version take more than 28 columns | Text output | It gets a line of its own, and every pod's details stay in the same column (`D-11`) |
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
