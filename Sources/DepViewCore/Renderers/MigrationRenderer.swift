@@ -11,6 +11,8 @@ public struct MigrationRenderer: Sendable {
     /// A pod's name and version take at most this many columns on its row; a longer one
     /// gets a line of its own, so it doesn't push every pod's details right (US-05/AC7).
     static let nameWidth = 28
+    /// This many Unknown pods with the same reason and next step print as one block (US-05/AC8).
+    static let blockSize = 3
 
     public init(style: Style = .plain, verbose: Bool = false) {
         self.style = style
@@ -36,16 +38,20 @@ public struct MigrationRenderer: Sendable {
         guard !report.items.isEmpty else { return lines[0] }
         lines.append("")
 
-        // The pod and its version in one column, the reason and next step in the next.
+        // The pod and its version in one column, the reason and next step in the next. Pods in
+        // a block don't print in the column, so they don't widen it.
         let names = report.items.map { [$0.pod, $0.version].compactMap { $0 }.joined(separator: " ") }
-        let column = 2 + min(names.map(\.count).max() ?? 0, Self.nameWidth) + 2
+        let blocks = Set(Self.blocks(report.items.filter { $0.status == .unknown }))
+        let rowNames = zip(report.items, names).filter { !blocks.contains(Advice($0.0)) }.map(\.1)
+        let column = 2 + min((rowNames.isEmpty ? names : rowNames).map(\.count).max() ?? 0, Self.nameWidth) + 2
         let indent = String(repeating: " ", count: column)
 
         for status in MigrationStatus.allCases {
             let items = report.items.enumerated().filter { $0.element.status == status }
             guard !items.isEmpty else { continue }
             lines.append(style.status(status, "\(status.label) (\(items.count))"))
-            for (index, item) in items {
+            let blocks = status == .unknown ? Self.blocks(items.map(\.element)) : []
+            for (index, item) in items where !blocks.contains(Advice(item)) {
                 var first = "  " + names[index].padding(toLength: column - 2, withPad: " ", startingAt: 0)
                 if names[index].count > Self.nameWidth {
                     lines.append("  " + names[index])
@@ -57,8 +63,48 @@ public struct MigrationRenderer: Sendable {
                                   firstWidth: column + 2)
                 }
             }
+            for advice in blocks {
+                lines += wrapList(items.filter { Advice($0.element) == advice }.map { names[$0.offset] }, indent: "  ")
+                lines += wrap(advice.reason, first: indent, rest: indent)
+                lines += wrap("For each, " + advice.nextStep.prefix(1).lowercased() + advice.nextStep.dropFirst(),
+                              first: indent + style.dim("→") + " ", rest: indent + "  ", firstWidth: column + 2)
+            }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// What a pod is told: pods told the same thing can share a block.
+    private struct Advice: Hashable {
+        let reason: String
+        let nextStep: String
+
+        init(_ item: MigrationItem) {
+            reason = item.reason
+            nextStep = item.nextStep
+        }
+    }
+
+    /// The advice that at least `blockSize` of `items` share, in the order it first comes up.
+    private static func blocks(_ items: [MigrationItem]) -> [Advice] {
+        let counts = Dictionary(items.map { (Advice($0), 1) }, uniquingKeysWith: +)
+        var seen = Set<Advice>()
+        return items.map(Advice.init).filter { counts[$0, default: 0] >= blockSize && seen.insert($0).inserted }
+    }
+
+    /// "A 1.0, B 2.0, C 3.0" over as many lines as it needs, breaking only between pods.
+    private func wrapList(_ names: [String], indent: String) -> [String] {
+        var lines: [String] = []
+        var line = ""
+        for (index, name) in names.enumerated() {
+            let piece = name + (index < names.count - 1 ? "," : "")
+            if !line.isEmpty, indent.count + line.count + 1 + piece.count > width {
+                lines.append(indent + line)
+                line = ""
+            }
+            line += (line.isEmpty ? "" : " ") + piece
+        }
+        lines.append(indent + line)
+        return lines
     }
 
     /// A table to paste into an issue or a pull request (US-05/AC3): the summary in bold,
