@@ -49,8 +49,8 @@ struct MigrationRendererTests {
 
     // US-05/AC7: a long name gets a line of its own, so it doesn't push everyone's details right.
     @Test func longNamesGetALineOfTheirOwn() {
-        let text = MigrationRenderer().text(report([("AlignedCollectionViewFlowLayout", .unknown), ("Short", .unknown),
-                                                     ("ExactlyTwentyEightCols", .unknown)]))
+        let text = MigrationRenderer().text(report([("AlignedCollectionViewFlowLayout", .local), ("Short", .local),
+                                                     ("ExactlyTwentyEightCols", .local)]))
         let lines = text.components(separatedBy: "\n")
         let column = String(repeating: " ", count: 32)
         #expect(lines.contains("  AlignedCollectionViewFlowLayout 1.0.0"))
@@ -64,6 +64,63 @@ struct MigrationRendererTests {
     @Test func shortNamesKeepANarrowColumn() {
         let text = MigrationRenderer().text(report([("A", .local)]))
         #expect(text.contains("\n  A 1.0.0  reason\n"))
+    }
+
+    // US-05/AC8: three or more Unknown pods with the same reason and next step print as one block.
+    @Test func repeatedUnknownPodsShareOneBlock() {
+        let other = MigrationItem(pod: "Delta", version: "2.0.0", status: .unknown, reason: "other reason", packageURL: nil,
+                                  products: [], nextStep: "Look elsewhere.")
+        let same = ["Alpha", "Bravo", "Charlie"].map {
+            MigrationItem(pod: $0, version: "1.0.0", status: .unknown, reason: "Not in depview's list", packageURL: nil,
+                          products: [], nextStep: "Look for a Package.swift in its repository.")
+        }
+        let text = MigrationRenderer().text(MigrationReport(project: "MyApp", items: same + [other]))
+        #expect(text == """
+            MyApp: 0 of 4 pods can move to Swift Package Manager now.
+
+            ? Unknown (4)
+              Delta 2.0.0  other reason
+                           → Look elsewhere.
+              Alpha 1.0.0, Bravo 1.0.0, Charlie 1.0.0
+                           Not in depview's list
+                           → For each, look for a Package.swift in its repository.
+            """)
+    }
+
+    // Names in a block don't widen the column the rows use.
+    @Test func blockNamesDontWidenTheColumn() {
+        let same = ["AVeryLongPodNameIndeed", "B", "C"].map {
+            MigrationItem(pod: $0, version: "1.0.0", status: .unknown, reason: "reason", packageURL: nil,
+                          products: [], nextStep: "Next step.")
+        }
+        let row = MigrationItem(pod: "A", version: "1.0.0", status: .local, reason: "../A", packageURL: nil,
+                                products: [], nextStep: "Add a Package.swift to ../A.")
+        let text = MigrationRenderer().text(MigrationReport(project: "MyApp", items: [row] + same))
+        #expect(text.contains("\n  A 1.0.0  ../A\n"))
+    }
+
+    // Two are clearer as rows; other statuses always keep a row per pod.
+    @Test func fewerThanThreeOrOtherStatusesKeepTheirRows() {
+        let text = MigrationRenderer().text(report([("A", .unknown), ("B", .unknown), ("C", .local), ("D", .local), ("E", .local)]))
+        for pod in ["A", "B", "C", "D", "E"] {
+            #expect(text.contains("\n  \(pod) 1.0.0  reason\n"), "\(pod)")
+        }
+    }
+
+    // A block's names wrap between pods, never inside a name and its version.
+    @Test func blockNamesWrapBetweenPods() {
+        let items = (1...12).map {
+            MigrationItem(pod: "SomePod\($0)", version: "10.0.\($0)", status: .unknown, reason: "reason", packageURL: nil,
+                          products: [], nextStep: "Next step.")
+        }
+        let lines = MigrationRenderer().text(MigrationReport(project: "MyApp", items: items)).components(separatedBy: "\n")
+        let names = lines.filter { $0.hasPrefix("  SomePod") }
+        #expect(names.count > 1)
+        for line in names {
+            #expect(line.count <= 80, "\(line)")
+            #expect(line.dropFirst(2).split(separator: ",").allSatisfy { $0.trimmingCharacters(in: .whitespaces).contains(" 10.0.") }, "\(line)")
+        }
+        #expect(names.last?.hasSuffix("SomePod12 10.0.12") == true)
     }
 
     @Test(arguments: [
