@@ -17,7 +17,7 @@ Sources/
 │   │   └── Pods/                NEW (M1): PodfileLock.swift, PodsLoader.swift
 │   ├── Queries/                 Graph → answers (Dominators, WhyQuery, GraphStats)
 │   │   └── Migration/           NEW (M3): MigrationStatus, MigrationAdvisor, MappingTable
-│   ├── Network/                 NEW (M4): HTTPClient, PodspecSource, GitHubChecks, Cache
+│   ├── Network/                 NEW (M4): HTTPClient, Fetcher, PodspecSource, GitHubChecks, OnlineChecks, FactsCache
 │   ├── Renderers/               Answers → text/JSON/Mermaid/DOT (+ MigrationRenderer)
 │   └── Resources/               NEW (M3): pod-spm-map.json, compiled in with resources: [.embedInCode(…)]
 └── depview/                     ArgumentParser commands only: thin
@@ -46,6 +46,12 @@ Tests/DepViewCoreTests/          Swift Testing + Fixtures/ snapshots
   repository URLs. Never file contents.
 - **Rate limits are normal, not errors.** A 403/429 from GitHub marks the
   remaining pods Unknown with a hint about `GITHUB_TOKEN`.
+- **Spend few API requests.** GitHub's API allows 60 an hour without a token, so
+  depview asks it only whether a repository without a Swift package is archived
+  or inactive. Tags come from git's own `info/refs` address, and `Package.swift`
+  from `raw.githubusercontent.com`; neither counts.
+- **The token goes only to `api.github.com`**, and never along with a redirect to
+  another server.
 - **Mapping entries need proof.** Every `pod-spm-map.json` entry has a
   `sourceLink` to the repository or docs that show the Swift package. A test
   enforces it. Never add an entry from memory.
