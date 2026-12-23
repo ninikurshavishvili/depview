@@ -14,12 +14,15 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#usage">Usage</a> ·
+  <a href="#migrate">Moving from CocoaPods</a> ·
   <a href="#xcode-projects">Xcode projects</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
-Xcode shows your packages as a flat list. **depview** shows who depends on whom, for a Swift package or a whole Xcode app, and answers the question you actually have: *why is this package here, and where do I remove it?*
+Xcode shows your packages as a flat list. **depview** shows who depends on whom, for a Swift package or a whole Xcode app, CocoaPods included, and answers the question you actually have: *why is this package here, and where do I remove it?*
+
+Still on CocoaPods? [`depview migrate`](#migrate) tells you which pods can move to Swift Package Manager, and what to add for each.
 
 <p align="center">
   <img src="Assets/demo.gif" alt="depview tree, depview why SwiftSoup and depview stats running on Ice Cubes, an open-source Mastodon app" width="680">
