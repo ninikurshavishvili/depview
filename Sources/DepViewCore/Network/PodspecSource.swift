@@ -70,13 +70,22 @@ struct PodspecSource: Sendable {
     private struct Podspec: Decodable {
         struct Source: Decodable {
             let git: String?
+            let http: String?
         }
         let source: Source
     }
 
     static func repository(in podspec: Data) -> Repository? {
         guard let source = (try? JSONDecoder().decode(Podspec.self, from: podspec))?.source else { return nil }
-        return source.git.map(Repository.git) ?? .download
+        if let git = source.git { return .git(git) }
+        // A file from a GitHub release, like Facebook's SDK, says which repository it's from.
+        if let http = source.http.flatMap(URLComponents.init(string:)), http.host == "github.com" {
+            let parts = http.path.split(separator: "/")
+            if parts.count > 3, ["releases", "archive"].contains(parts[2]) {
+                return .git("https://github.com/\(parts[0])/\(parts[1])")
+            }
+        }
+        return .download
     }
 
     /// One part of an address's path, with everything but plain characters escaped.
