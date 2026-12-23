@@ -88,7 +88,7 @@ new pods and versions on **December 2, 2026**.
 | **No SwiftPM** | Repository found, no `Package.swift`, no mapping entry | "Ask upstream, use a fork, or replace" + link to issues |
 | **Local** | `:path` pod in your own repository | "Add a Package.swift to <path>" |
 | **Abandoned** | Repository archived, or no push for 24 months, and no SwiftPM | "Replace it" |
-| **Unknown** | depview couldn't confirm (offline, rate limit, private repo) | The reason |
+| **Unknown** | depview couldn't confirm (offline, rate limit, private spec repository, a source that isn't on GitHub, no library it can read) | The reason, and how to find out |
 
 ## Non-functional requirements
 
@@ -99,7 +99,7 @@ new pods and versions on **December 2, 2026**.
 | NFR-03 | Deterministic output: same input → byte-identical output (sorted), so snapshot tests and CI diffs work. |
 | NFR-04 | Network results are cached (`~/Library/Caches/depview`) for 24 hours; `--refresh` ignores the cache. |
 | NFR-05 | Builds with Xcode 16.0 (swift-tools-version 6.0) for Homebrew users, macOS 13+. |
-| NFR-06 | Never sends project contents anywhere. Only public names (pod name, repository URL) go to public endpoints. |
+| NFR-06 | Never sends project contents anywhere. Only public names (pod name, repository URL) go to public endpoints; a pod from a private spec repository isn't looked up. |
 | NFR-07 | A medium project (about 60 pods) reports in under 10 s online with a warm cache, under 1 s offline. |
 
 ## Open questions

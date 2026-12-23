@@ -13,7 +13,7 @@ Testing test, named in the task.
 | M1 | depview reads `Podfile.lock` into a graph | US-01 | — | Done |
 | M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Done |
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Done |
-| M4 | Online checks, cache, CI gate | US-06, US-07 | **v1.4.0** | Backlog |
+| M4 | Online checks, cache, CI gate | US-06, US-07 | **v1.4.0** | In progress |
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
 | M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
@@ -155,6 +155,10 @@ Requirements: `FR-12`, `FR-13`, `NFR-04`, `NFR-06`
 | AC4 | GitHub rate limit hit | — | Remaining pods Unknown; hint: set `GITHUB_TOKEN` |
 | AC5 | A second run within 24 h | — | Served from cache; `--refresh` bypasses it |
 | AC6 | Any run | — | Only pod names and public repository URLs leave the machine |
+| AC7 | A pod from a private spec repository, or from a `:podspec` or `:http` source | `depview migrate` | Not looked up; Unknown, and the reason says so. When the lock file doesn't say which spec repository a pod is from, depview first looks for it in the CDN's public list, which only takes three digits of a hash, not the name |
+| AC8 | A `Package.swift` for a tools version before 4.0, or none given | — | It doesn't count: SwiftPM no longer opens it |
+| AC9 | A repository with a Swift package | — | The report names a product only when it's clear from `Package.swift`: the one named like the pod or its subspec, or the only library. Otherwise it lists the libraries to choose from. No library depview can read: Unknown |
+| AC10 | A podspec that points to a download, or to a repository that isn't on GitHub | — | Unknown, and the reason says which |
 
 ### US-07 Fail CI on new blockers
 
@@ -164,6 +168,7 @@ Requirements: `FR-15`
 | --- | --- | --- | --- |
 | AC1 | A pod with status No SwiftPM | `depview migrate --fail-on no-swiftpm` | Exit code 1, report printed |
 | AC2 | No such pod | Same | Exit code 0 |
+| AC3 | `--fail-on` given more than once | — | Exit code 1 when a pod has any of those statuses |
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
