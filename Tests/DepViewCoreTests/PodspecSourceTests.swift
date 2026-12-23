@@ -44,6 +44,18 @@ struct PodspecSourceTests {
         #expect(found == .download)
     }
 
+    // R.swift and Facebook's SDK are files in a GitHub release.
+    @Test(arguments: [
+        ("https://github.com/acme/LegacyKit/releases/download/v1.4.0/LegacyKit.zip", true),
+        ("https://github.com/acme/LegacyKit/archive/1.4.0.tar.gz", true),
+        ("https://github.com/acme/downloads", false),
+        ("https://example.com/acme/LegacyKit/releases/download/v1.4.0/LegacyKit.zip", false),
+    ])
+    func aDownloadFromAGitHubReleaseHasARepository(address: String, isFound: Bool) {
+        let podspec = Data(#"{"source": {"http": "\#(address)"}}"#.utf8)
+        #expect(PodspecSource.repository(in: podspec) == (isFound ? .git("https://github.com/acme/LegacyKit") : .download))
+    }
+
     @Test(arguments: [
         (FakeHTTP.Answer.status(404), PodFacts.Obstacle.noPodspec),
         (.ok("<html>"), .badAnswer(host: "cdn.cocoapods.org")),
