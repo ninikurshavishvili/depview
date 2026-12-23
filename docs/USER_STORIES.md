@@ -177,8 +177,8 @@ Requirements: `FR-15`
 
 | Task | Description | Status |
 | --- | --- | --- |
-| T-25 | README: CocoaPods and `migrate` in the opening, status table (the CI example needs `--fail-on`, so it moves to M4) | Backlog |
-| T-26 | `Assets/tapes/migrate.tape` recording on a real open-source CocoaPods app; screenshot | Backlog |
+| T-25 | README: CocoaPods and `migrate` in the opening, status table (the CI example needs `--fail-on`, so it moves to M4) | Done |
+| T-26 | `Assets/tapes/migrate.tape` recording on a real open-source CocoaPods app; screenshot | Done |
 | T-27 | CHANGELOG, version string, tag `v1.3.0`, Homebrew formula update | Backlog |
 
 ## M6 — Survey and write-up

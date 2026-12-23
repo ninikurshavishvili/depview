@@ -146,7 +146,13 @@ GitHub draws Mermaid diagrams in Markdown files, so you can paste the output int
 
 ### migrate
 
-Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager. Pods are grouped by status, the worst first, and every pod that isn't ready says what to do next. This is the report for the lock file in depview's tests:
+Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager. Pods are grouped by status, the worst first, and every pod that isn't ready says what to do next.
+
+<p align="center">
+  <img src="Assets/migrate.png" alt="depview migrate on ProteGO-Safe: 10 of 27 pods can move to Swift Package Manager now. 17 are Unknown, and each Ready pod has its package's URL and product." width="100%">
+</p>
+
+The report for the lock file in depview's tests shows more statuses:
 
 ```text
 MyApp: 9 of 12 pods can move to Swift Package Manager now.
@@ -273,7 +279,7 @@ The GIF and screenshots in this README are recorded with [vhs](https://github.co
 
 ## Acknowledgements
 
-- [Ice Cubes](https://github.com/Dimillian/IceCubesApp) by Thomas Ricouard, the open-source Mastodon app used in every example here.
+- [Ice Cubes](https://github.com/Dimillian/IceCubesApp) by Thomas Ricouard, the open-source Mastodon app used in most examples here, and [ProteGO-Safe](https://github.com/ProteGO-Safe/ios), the open-source app in the `migrate` screenshot.
 - [Swift Argument Parser](https://github.com/apple/swift-argument-parser) for the command line, [vhs](https://github.com/charmbracelet/vhs) for the recordings, and [Graphviz](https://graphviz.org) for drawing DOT files.
 
 ## License
