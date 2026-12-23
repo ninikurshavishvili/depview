@@ -79,6 +79,17 @@ public struct MigrationAdvisor: Sendable {
         return MigrationReport(project: pods.nodes[pods.rootID]?.name ?? "", items: items)
     }
 
+    /// The pods whose repositories the online checks should look at: the ones the mapping table
+    /// has nothing on, except those that come with a pod that can move. By name.
+    public func podsToCheck(in graph: DependencyGraph) -> [PodToCheck] {
+        let found = Self.pods(in: graph)
+        return advise(graph).items.compactMap { item in
+            guard item.status == .unknown, let pod = found[item.pod],
+                  ([pod.name] + pod.usedSubspecs).allSatisfy({ mapping.entry(for: $0) == nil }) else { return nil }
+            return PodToCheck(pod.node, named: pod.name)
+        }
+    }
+
     // MARK: - Pods
 
     /// A pod with every subspec of it the lock file has, gathered from the graph.
