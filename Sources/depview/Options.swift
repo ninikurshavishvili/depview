@@ -37,9 +37,14 @@ struct ColorOptions: ParsableArguments {
     @Flag(help: "Print without colors. Colors are also off when the output isn't a terminal or NO_COLOR is set.")
     var noColor = false
 
-    var style: Style {
+    var style: Style { style(for: STDOUT_FILENO) }
+
+    /// For messages about the work, which go to stderr.
+    var errorStyle: Style { style(for: STDERR_FILENO) }
+
+    private func style(for file: Int32) -> Style {
         .automatic(noColor: noColor,
-                   isTerminal: isatty(STDOUT_FILENO) == 1,
+                   isTerminal: isatty(file) == 1,
                    environment: ProcessInfo.processInfo.environment)
     }
 }

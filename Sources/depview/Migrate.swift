@@ -2,12 +2,16 @@ import ArgumentParser
 import DepViewCore
 import Foundation
 
-struct Migrate: ParsableCommand {
+struct Migrate: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Tell, for each pod, whether it can move to Swift Package Manager, and what to do next.",
         discussion: """
             depview reads Podfile.lock and checks each pod against its own list of pods with a Swift \
-            package. A pod that isn't in the list is Unknown. This version doesn't check pods online.
+            package. It looks up the others online, in their podspecs and their GitHub repositories, and \
+            keeps the answers for 24 hours. Only the names of public pods and the addresses of their \
+            repositories are sent.
+
+            GitHub answers a limited number of requests an hour. Set GITHUB_TOKEN to raise the limit.
             """
     )
 
@@ -25,8 +29,11 @@ struct Migrate: ParsableCommand {
     @Argument(help: "Folder with a Podfile.lock, or the Podfile.lock itself.")
     var path: String = "."
 
-    @Flag(help: "Use only Podfile.lock and depview's own list of pods, without the network.")
+    @Flag(help: "Use only Podfile.lock, depview's own list of pods and earlier answers, without the network.")
     var offline = false
+
+    @Flag(help: "Check every pod again, instead of using answers from the last 24 hours.")
+    var refresh = false
 
     @Flag var format: Format?
 
@@ -35,14 +42,43 @@ struct Migrate: ParsableCommand {
 
     @OptionGroup var color: ColorOptions
 
-    func run() throws {
+    func validate() throws {
+        if offline && refresh {
+            throw ValidationError("--refresh checks pods online, so it can't be used with --offline.")
+        }
+    }
+
+    func run() async throws {
         let lockFile = try ProjectDetector.podfileLock(for: URL(fileURLWithPath: path))
         let pods = try PodsLoader(keepsSubspecs: true).load(from: lockFile)
-        let report = MigrationAdvisor(mapping: try MappingTable.bundled()).advise(pods)
+        var advisor = MigrationAdvisor(mapping: try MappingTable.bundled())
+        advisor.facts = await facts(for: advisor.podsToCheck(in: pods))
+        let report = advisor.advise(pods)
         switch format {
         case .markdown: print(MigrationRenderer.markdown(report))
         case .json: print(try MigrationRenderer.json(report))
         case nil: print(MigrationRenderer(style: color.style, verbose: verbose).text(report))
         }
+    }
+
+    /// What's known about the pods depview's list doesn't cover: from the last 24 hours, and
+    /// for the others online, unless --offline.
+    private func facts(for pods: [PodToCheck]) async -> [String: PodFacts] {
+        let cache = FactsCache.standard()
+        let known = refresh ? [:] : cache?.facts(for: pods) ?? [:]
+        let left = pods.filter { known[$0.name] == nil }
+        guard !offline, !left.isEmpty else { return known }
+
+        // On stderr, so --json and --markdown print only the report on stdout.
+        if let line = OnlineChecks.announcement(for: left) {
+            FileHandle.standardError.write(Data((color.errorStyle.dim(line) + "\n\n").utf8))
+        }
+        let checks = OnlineChecks(
+            client: URLSessionHTTPClient(), token: ProcessInfo.processInfo.environment["GITHUB_TOKEN"],
+            specsFolder: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cocoapods/repos"))
+        let found = await checks.facts(for: left)
+        // Without a cache the report is the same; the next run just asks again.
+        try? cache?.save(found, for: left)
+        return known.merging(found) { _, new in new }
     }
 }

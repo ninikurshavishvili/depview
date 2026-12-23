@@ -29,13 +29,18 @@ struct MigrateCommandTests {
         throw CancellationError()
     }
 
-    private func depview(_ arguments: [String]) throws -> Run {
+    /// Runs depview with its own home folder, so it doesn't read this Mac's cache. Every run
+    /// that reads a lock file is `--offline`: tests never touch the network.
+    private func depview(_ arguments: [String], home: URL? = nil) throws -> Run {
+        let ownHome = try home == nil ? temporaryFolder() : nil
+        defer { if let ownHome { try? FileManager.default.removeItem(at: ownHome) } }
         let binary = try Self.binary()
         let process = Process()
         process.executableURL = binary
         process.arguments = arguments
         var environment = ProcessInfo.processInfo.environment
         environment["NO_COLOR"] = "1"
+        environment["CFFIXED_USER_HOME"] = (home ?? ownHome)?.path
         process.environment = environment
         let output = Pipe(), errors = Pipe()
         process.standardOutput = output
@@ -64,7 +69,7 @@ struct MigrateCommandTests {
     @Test func takesThePodfileLockItself() throws {
         let folder = try podsProject("migrate-mixed")
         defer { removePodsProject(folder) }
-        let run = try depview(["migrate", folder.appendingPathComponent("Podfile.lock").path, "--json"])
+        let run = try depview(["migrate", folder.appendingPathComponent("Podfile.lock").path, "--offline", "--json"])
         #expect(run.exitCode == 0)
         let document = try JSONSerialization.jsonObject(with: Data(run.output.utf8)) as? [String: Any]
         #expect(document?["project"] as? String == "MyApp")
@@ -73,7 +78,7 @@ struct MigrateCommandTests {
     @Test func printsMarkdown() throws {
         let folder = try podsProject("migrate-mixed")
         defer { removePodsProject(folder) }
-        let run = try depview(["migrate", folder.path, "--markdown"])
+        let run = try depview(["migrate", folder.path, "--offline", "--markdown"])
         #expect(run.exitCode == 0)
         #expect(run.output.hasPrefix("**MyApp: 9 of 12 pods can move to Swift Package Manager now.**\n"))
     }
@@ -90,7 +95,7 @@ struct MigrateCommandTests {
             COCOAPODS: 1.15.2
             """)
         defer { removePodsProject(folder) }
-        let run = try depview(["migrate", folder.path])
+        let run = try depview(["migrate", folder.path, "--offline"])
         #expect(run.exitCode == 0)
         #expect(run.output.contains("? Unknown (1)"))
     }
@@ -98,7 +103,7 @@ struct MigrateCommandTests {
     @Test func folderWithoutAPodfileLockExitsWith1() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let run = try depview(["migrate", folder.path])
+        let run = try depview(["migrate", folder.path, "--offline"])
         #expect(run.exitCode == 1)
         #expect(run.errors.hasPrefix("Error: No Podfile.lock in \(folder.path).\nHint: "))
         #expect(run.output.isEmpty)
@@ -108,15 +113,41 @@ struct MigrateCommandTests {
     @Test func markdownAndJSONTogetherExitWith64() throws {
         let folder = try podsProject("migrate-mixed")
         defer { removePodsProject(folder) }
-        let run = try depview(["migrate", folder.path, "--markdown", "--json"])
+        let run = try depview(["migrate", folder.path, "--offline", "--markdown", "--json"])
         #expect(run.exitCode == 64)
         #expect(run.output.isEmpty)
+    }
+
+    // FR-12: --offline still uses answers from the last 24 hours.
+    @Test func offlineUsesTheCache() throws {
+        let folder = try podsProject("migrate-mixed")
+        let home = try homeWithCachedLegacyKit()
+        defer { removePodsProject(folder); try? FileManager.default.removeItem(at: home) }
+        let run = try depview(["migrate", folder.path, "--offline"], home: home)
+        #expect(run.exitCode == 0)
+        #expect(run.output.contains("✗ No SwiftPM (1)\n  LegacyKit 1.4.0"))
+        #expect(run.errors.isEmpty)
+    }
+
+    @Test func offlineAndRefreshTogetherExitWith64() throws {
+        let run = try depview(["migrate", "--offline", "--refresh"])
+        #expect(run.exitCode == 64)
+        #expect(run.output.isEmpty)
+    }
+
+    /// A home folder whose cache says LegacyKit, in migrate-mixed.lock, has no Swift package.
+    private func homeWithCachedLegacyKit() throws -> URL {
+        let home = try temporaryFolder()
+        let pod = PodToCheck(name: "LegacyKit", version: "1.4.0", origin: .publicSpecs)
+        let facts = PodFacts(repositoryURL: "https://github.com/acme/LegacyKit", swiftPackage: PodFacts.SwiftPackage.none, lastPush: Date())
+        try FactsCache(folder: home.appendingPathComponent("Library/Caches/depview")).save(["LegacyKit": facts], for: [pod])
+        return home
     }
 
     @Test func helpExplainsTheCommand() throws {
         let run = try depview(["migrate", "--help"])
         #expect(run.exitCode == 0)
-        for text in ["--offline", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
+        for text in ["--offline", "--refresh", "GITHUB_TOKEN", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
             #expect(run.output.contains(text), "\(text)")
         }
     }

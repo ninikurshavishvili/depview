@@ -16,7 +16,7 @@ public struct Style: Sendable {
     }
 
     func bold(_ text: String) -> String { wrap(text, code: "1") }
-    func dim(_ text: String) -> String { wrap(text, code: "2") }
+    public func dim(_ text: String) -> String { wrap(text, code: "2") }
     func cyan(_ text: String) -> String { wrap(text, code: "36") }
     func magenta(_ text: String) -> String { wrap(text, code: "35") }
     func yellow(_ text: String) -> String { wrap(text, code: "33") }
