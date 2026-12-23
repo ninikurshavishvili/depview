@@ -11,6 +11,16 @@ public enum PackageSource: String, Codable, Sendable {
     case cocoapods = "pod"
 }
 
+/// Which spec repository a pod comes from, as Podfile.lock records it.
+public enum SpecOrigin: Hashable, Sendable {
+    /// A spec repository, like "trunk" or its URL.
+    case repository(String)
+    /// The Podfile gives a podspec or a download of its own (`:podspec`, `:http`).
+    case ownSource
+    /// The lock file doesn't say, like ones from CocoaPods before SPEC REPOS.
+    case notRecorded
+}
+
 /// One package in a dependency graph.
 public struct DependencyNode: Hashable, Sendable {
     public let id: String          // SPM identity, e.g. "swift-syntax"
@@ -28,6 +38,8 @@ public struct DependencyNode: Hashable, Sendable {
     public var license: String? = nil
     /// Where the package comes from: Swift Package Manager unless a loader says otherwise.
     public var source: PackageSource = .spm
+    /// For a pod that isn't from a folder or a git repository. nil for every other package.
+    public var specOrigin: SpecOrigin? = nil
 }
 
 extension DependencyNode {

@@ -45,6 +45,10 @@ public struct PodsLoader: GraphLoader {
             let isNew = nodes[id] == nil
             var node = nodes[id] ?? node(named: id, version: pod.version,
                                          source: lock.externalSources[podName(of: pod.name)], in: folder)
+            if isNew, node.url == nil {
+                node.specOrigin = lock.externalSources[podName(of: pod.name)] != nil ? .ownSource
+                    : lock.specRepos[podName(of: pod.name)].map(SpecOrigin.repository) ?? .notRecorded
+            }
             if isNew, readsLicenses, !node.isLocal {
                 node.license = LicenseFile.license(inPackageAt: podsFolder.appendingPathComponent(podName(of: pod.name)))
             }
