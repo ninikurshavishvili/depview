@@ -124,7 +124,7 @@ struct GitHubChecksTests {
         #expect(PackageManifest(firstLine + "\nimport PackageDescription")?.libraries == [])
     }
 
-    @Test func librariesInOrderWithoutOtherProducts() {
+    @Test func librariesAndPluginsInOrder() {
         let manifest = PackageManifest("""
             // swift-tools-version:5.5
             let package = Package(
@@ -140,8 +140,9 @@ struct GitHubChecksTests {
                     .library(name: prefix + "Extras", targets: ["Extras"]),
                     .plugin(name: "KitPlugin", targets: ["KitPlugin"]),
                 ],
-                targets: [.target(name: "KitCore")])
+                targets: [.target(name: "KitCore"), .plugin(name: "KitPluginTarget", capability: .buildTool())])
             """)
         #expect(manifest?.libraries == ["KitUI", "KitCore"])
+        #expect(manifest?.plugins == ["KitPlugin"])
     }
 }

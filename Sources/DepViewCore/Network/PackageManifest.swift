@@ -4,6 +4,7 @@ import Foundation
 struct PackageManifest: Equatable, Sendable {
     /// The library products it declares, in its order.
     let libraries: [String]
+    let plugins: [String]
 
     /// nil when SwiftPM no longer opens it (US-06/AC8): the oldest tools version it takes is
     /// 4.0, and a manifest without one counts as 3.1.
@@ -15,8 +16,13 @@ struct PackageManifest: Equatable, Sendable {
         // A product that's commented out isn't one.
         let code = text.split(whereSeparator: \.isNewline)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        libraries = Self.unique(code.matches(of: #/\.library\(\s*name:\s*"([^"\\]+)"/#).map { String($0.1) })
+        // A plugin target is written the same way, but with a capability.
+        plugins = Self.unique(code.matches(of: #/\.plugin\(\s*name:\s*"([^"\\]+)"\s*,\s*targets:/#).map { String($0.1) })
+    }
+
+    private static func unique(_ names: [String]) -> [String] {
         var seen = Set<String>()
-        libraries = code.matches(of: #/\.library\(\s*name:\s*"([^"\\]+)"/#).map { String($0.1) }
-            .filter { seen.insert($0).inserted }
+        return names.filter { seen.insert($0).inserted }
     }
 }
