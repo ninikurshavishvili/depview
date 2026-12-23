@@ -35,7 +35,7 @@ new pods and versions on **December 2, 2026**.
    packages in one graph (v1.2.0).
 2. **Plan the move:** `depview migrate` prints, for every pod, whether a Swift
    package is ready, partly ready, missing, local, or abandoned, with links and
-   a next step (v1.3.0).
+   a next step (offline in v1.3.0, with online checks in v1.4.0).
 3. **Share what we learn:** run it on a fixed list of open-source iOS apps,
    publish the method and results, and contribute Swift package support to the
    most-needed pods that lack it.

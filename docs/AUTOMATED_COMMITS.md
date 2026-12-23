@@ -122,7 +122,7 @@ commit just to match a number.
 10. Add a CI example to the README
 11. Update stories and CHANGELOG for M4
 
-### M5 — Release v1.3.0 (branch `release/v1.3.0`) · ~5 commits
+### M5 — Release v1.3.0 (branch `release/v1.3.0`, before M4) · ~5 commits
 
 1. Record the migrate tape on an open-source CocoaPods app
 2. Add the migrate screenshot to the README
