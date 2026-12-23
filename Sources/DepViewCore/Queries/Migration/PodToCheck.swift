@@ -53,9 +53,6 @@ public struct PodToCheck: Equatable, Sendable {
         }
     }
 
-    /// True when depview has a public address to look the pod up at.
-    public var canBeChecked: Bool { origin != .notPublic }
-
     /// What the cache files the pod's facts under: they depend on the version and the source.
     var cacheKey: String {
         var parts = [name, version ?? "no version"]

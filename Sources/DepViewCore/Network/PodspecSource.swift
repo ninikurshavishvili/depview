@@ -17,7 +17,7 @@ struct PodspecSource: Sendable {
     }
 
     func repository(of pod: PodToCheck) async throws -> Repository {
-        guard let version = pod.version, pod.canBeChecked else { throw CheckStopped(obstacle: .notPublic) }
+        guard let version = pod.version, pod.origin != .notPublic else { throw CheckStopped(obstacle: .notPublic) }
         let shard = Self.shard(of: pod.name)
         if let data = localPodspec(pod.name, version: version, shard: shard), let found = Self.repository(in: data) {
             return found
