@@ -4,6 +4,17 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+### Added
+
+- `depview migrate` looks up the pods its own list doesn't cover: their repositories from their podspecs, and on GitHub whether a release has a Swift package. Two new statuses come from it, No SwiftPM and Abandoned. It says so before it starts; `--offline` skips it.
+- Answers are kept for 24 hours in `~/Library/Caches/depview`; `--refresh` asks again. `GITHUB_TOKEN` raises GitHub's limit, when it's set.
+- Pods from a private spec repository are never looked up. A pod that couldn't be checked is Unknown, with the reason and what to do.
+- `--fail-on <status>` makes `migrate` exit with 1 when a pod has that status, for CI. The README has a GitHub Actions example.
+
+### Changed
+
+- `depview migrate` uses the network unless you pass `--offline`. In 1.3.0 it never did.
+
 ## 1.3.0 (2026-12-23)
 
 ### Added

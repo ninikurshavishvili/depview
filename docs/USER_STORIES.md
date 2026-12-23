@@ -172,11 +172,11 @@ Requirements: `FR-15`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-20 | `HTTPClient` protocol; URLSession implementation; fake for tests | — | Backlog |
-| T-21 | Podspec source lookup (local `~/.cocoapods/repos` first, then CDN) | Fake-HTTP tests | Backlog |
-| T-22 | GitHub checks: `Package.swift` at tag, tags list, archived, last push; `GITHUB_TOKEN` | Fake-HTTP tests AC1, AC2, AC4 | Backlog |
-| T-23 | Disk cache with 24 h expiry, `--refresh` | `CacheTests` AC5 | Backlog |
-| T-24 | `--fail-on` with exit codes, and a CI example in the README | `MigrateCommandTests` | Backlog |
+| T-20 | `HTTPClient` protocol; URLSession implementation; fake for tests | `FetcherTests` | Done |
+| T-21 | Podspec source lookup (local `~/.cocoapods/repos` first, then CDN) | `PodspecSourceTests` AC1, AC7, AC10 | Done |
+| T-22 | GitHub checks: `Package.swift` at tag, tags list, archived, last push; `GITHUB_TOKEN` | `GitHubChecksTests` AC1, AC2, AC4, AC8; `OnlineChecksTests` AC3, AC10; `MigrationAdvisorTests` AC9 | Done |
+| T-23 | Disk cache with 24 h expiry, `--refresh` | `CacheTests` AC5 | Done |
+| T-24 | `--fail-on` with exit codes, and a CI example in the README | `MigrateCommandTests` | Done |
 
 ## M5 — Release v1.3.0
 
