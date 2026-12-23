@@ -149,10 +149,10 @@ GitHub draws Mermaid diagrams in Markdown files, so you can paste the output int
 Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager. Pods are grouped by status, the worst first, and every pod that isn't ready says what to do next.
 
 <p align="center">
-  <img src="Assets/migrate.png" alt="depview migrate on ProteGO-Safe: 10 of 27 pods can move to Swift Package Manager now. 17 are Unknown, and each Ready pod has its package's URL and product." width="100%">
+  <img src="Assets/migrate.png" alt="depview migrate on ProteGO-Safe: after checking 16 pods online, 26 of 27 pods can move to Swift Package Manager now. Firebase is Unknown, with a next step, and the Ready pods have their package's URL and product." width="100%">
 </p>
 
-The report for the lock file in depview's tests shows more statuses:
+The report for the lock file in depview's tests, with `--offline`, shows more statuses:
 
 ```text
 MyApp: 9 of 12 pods can move to Swift Package Manager now.
@@ -180,18 +180,45 @@ MyApp: 9 of 12 pods can move to Swift Package Manager now.
 | Status | Means |
 |---|---|
 | `✓ Ready` | Add the Swift package now: its URL, product and version are in the report. A pod that only comes in through ready pods, like FirebaseCore through Firebase, comes with their packages, so there's nothing to add. |
-| `~ Partial` | There's a Swift package, but only after a major update, or without every subspec you use. |
+| `~ Partial` | There's a Swift package, but only after a major update, on a branch, or without every subspec you use. |
 | `⌂ Local` | A pod from a folder in your repository (`:path`). Give it a `Package.swift`. |
-| `? Unknown` | depview couldn't tell. |
-| `✗ No SwiftPM`, `† Abandoned` | For checks of each pod's repository, which come in a later version. |
+| `✗ No SwiftPM` | The pod's repository has no Swift package that SwiftPM still opens. |
+| `† Abandoned` | No Swift package, and the repository is archived or hasn't changed in 24 months. |
+| `? Unknown` | depview couldn't tell, and the report says why: you're offline, or the pod is private, isn't on GitHub, or is only a download. |
 
-depview answers from its own list of widely used pods with a Swift package, in [`pod-spm-map.json`](Sources/DepViewCore/Resources/pod-spm-map.json), so `migrate` works offline and sends nothing anywhere. Each entry links to the `Package.swift` that proves it. This version doesn't check pods online, so a pod that isn't in the list is Unknown; `--offline` keeps it that way once it does.
+depview answers from its own list of widely used pods with a Swift package, in [`pod-spm-map.json`](Sources/DepViewCore/Resources/pod-spm-map.json), and each entry links to the `Package.swift` that proves it. It looks up the other pods online: the podspec on CocoaPods' CDN says where the repository is, and GitHub whether a release from your locked version on has a `Package.swift`. If none has, it checks whether the repository is archived or inactive.
+
+- **What it sends:** the names of public pods, to CocoaPods' CDN, and the addresses of their GitHub repositories, to GitHub. A pod from a private spec repository is never looked up. For a pod your Podfile takes from a GitHub repository with `:git`, GitHub gets that repository's address.
+- **`--offline`** sends nothing. It uses depview's list and the answers from the last 24 hours.
+- **`--refresh`** asks again. Otherwise depview keeps the answers for 24 hours, in `~/Library/Caches/depview`.
+- **`GITHUB_TOKEN`** raises GitHub's limit, when it's set. Without one, GitHub answers 60 requests an hour, and depview uses one for each repository without a Swift package. The token goes only to GitHub's API.
+
+A product is named only when the `Package.swift` makes it clear which one replaces the pod. Otherwise the pod says "several products", and `--verbose` lists them.
 
 Only the subspecs your Podfile lists count, so `pod 'Firebase/Crashlytics'` is FirebaseCrashlytics, whatever it pulls in.
 
 When three or more pods are Unknown for the same reason, the text lists their names together and says what to do once. A pod name too long for its column gets a line of its own.
 
 `--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too.
+
+#### In CI
+
+`--fail-on` makes `migrate` exit with 1 when a pod has a status you don't want, so nobody adds a new blocker by accident. This GitHub Actions job also puts the report on the run's summary page:
+
+```yaml
+jobs:
+  pods:
+    runs-on: macos-26
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install ninikurshavishvili/tap/depview
+      - run: depview migrate --markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: depview migrate --fail-on no-swiftpm --fail-on abandoned
+```
+
+The statuses are `no-swiftpm`, `abandoned`, `partial`, `local`, `unknown` and `ready`. A pod depview couldn't check is `unknown`, which passes unless you add `--fail-on unknown`.
 
 ## Xcode projects
 
@@ -251,7 +278,7 @@ depview doesn't run `pod` or read the `Podfile`. If there's no `Podfile.lock`, r
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Something to fix on your side, like a wrong path, an unknown package name or a missing `Podfile.lock` |
+| 1 | Something to fix on your side, like a wrong path, an unknown package name, a missing `Podfile.lock` or a pod that `--fail-on` doesn't allow |
 | 2 | A tool depview runs failed, like `swift` |
 | 64 | The command itself is wrong, like a missing argument |
 
@@ -259,7 +286,6 @@ Every error comes with a hint for fixing it.
 
 ## Coming next
 
-- `depview migrate` online: look up pods that aren't in depview's list, in their repositories, and a `--fail-on` option for CI.
 - `depview browse`: an interactive screen to move through the tree, with details for the selected package.
 
 ## Contributing
