@@ -129,6 +129,29 @@ struct MigrateCommandTests {
         #expect(run.errors.isEmpty)
     }
 
+    // US-07/AC1, AC2, AC3. In migrate-mixed.lock, with LegacyKit No SwiftPM, no pod is Unknown.
+    @Test(arguments: [
+        (["no-swiftpm"], "Error: 1 pod is No SwiftPM: LegacyKit."),
+        (["partial", "no-swiftpm"], "Error: 2 pods are No SwiftPM or Partial: LegacyKit, Moya."),
+        (["abandoned"], nil),
+        (["abandoned", "unknown"], nil),
+    ] as [([String], String?)])
+    func failOnExitsWith1AfterTheReport(statuses: [String], error: String?) throws {
+        let folder = try podsProject("migrate-mixed")
+        let home = try homeWithCachedLegacyKit()
+        defer { removePodsProject(folder); try? FileManager.default.removeItem(at: home) }
+        let run = try depview(["migrate", folder.path, "--offline"] + statuses.flatMap { ["--fail-on", $0] }, home: home)
+        #expect(run.exitCode == (error == nil ? 0 : 1))
+        #expect(run.output.hasPrefix("MyApp: 9 of 12 pods can move to Swift Package Manager now.\n"))
+        #expect(run.errors.split(separator: "\n").first.map(String.init) == error)
+    }
+
+    @Test func failOnAnUnknownStatusExitsWith64() throws {
+        let run = try depview(["migrate", "--offline", "--fail-on", "broken"])
+        #expect(run.exitCode == 64)
+        #expect(run.errors.contains("no-swiftpm"))
+    }
+
     @Test func offlineAndRefreshTogetherExitWith64() throws {
         let run = try depview(["migrate", "--offline", "--refresh"])
         #expect(run.exitCode == 64)
@@ -147,7 +170,7 @@ struct MigrateCommandTests {
     @Test func helpExplainsTheCommand() throws {
         let run = try depview(["migrate", "--help"])
         #expect(run.exitCode == 0)
-        for text in ["--offline", "--refresh", "GITHUB_TOKEN", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
+        for text in ["--offline", "--refresh", "--fail-on", "GITHUB_TOKEN", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
             #expect(run.output.contains(text), "\(text)")
         }
     }

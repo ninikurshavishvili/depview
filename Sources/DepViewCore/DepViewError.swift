@@ -16,6 +16,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     case unreadablePodfileLock(path: String)
     case invalidMappingTable(reason: String)
     case noPodfileLock(path: String)
+    /// `depview migrate --fail-on` found pods with one of the statuses.
+    case podsWithStatus([MigrationStatus], pods: [String])
 
     public var message: String {
         switch self {
@@ -33,6 +35,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .unreadablePodfileLock(let path): "Couldn't read \(path) as a Podfile.lock."
         case .invalidMappingTable(let reason): "depview's list of pods with a Swift package is broken: \(reason)."
         case .noPodfileLock(let path): "No Podfile.lock in \(path)."
+        case .podsWithStatus(let statuses, let pods):
+            "\(pods.count) \(pods.count == 1 ? "pod is" : "pods are") \(statuses.map(\.title).joined(separator: " or ")): \(pods.joined(separator: ", "))."
         }
     }
 
@@ -59,6 +63,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .invalidMappingTable: "This is a bug in depview. Please open an issue at https://github.com/ninikurshavishvili/depview/issues"
         case .noPodfileLock:
             "depview migrate reads the Podfile.lock that pod install writes. Pass the folder it's in, or run pod install first."
+        case .podsWithStatus: "The report says what to do about each. To allow them, change --fail-on."
         }
     }
 
@@ -67,7 +72,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     public var exitCode: Int32 {
         switch self {
         case .folderNotFound, .noPackageManifest, .packageNotFound, .cannotWriteFile, .noProject,
-             .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock, .noPodfileLock:
+             .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock, .noPodfileLock,
+             .podsWithStatus:
             1
         case .swiftNotFound, .swiftCommandFailed, .unreadableOutput, .invalidMappingTable:
             2

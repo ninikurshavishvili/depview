@@ -19,6 +19,7 @@ struct ErrorTests {
         .unreadablePodfileLock(path: "/Users/dev/Projects/App/Podfile.lock"),
         .invalidMappingTable(reason: "pods[3] has no sourceLink"),
         .noPodfileLock(path: "/Users/dev/Projects/App"),
+        .podsWithStatus([.noSwiftPM, .abandoned], pods: ["LegacyKit", "ZipTool"]),
     ]
 
     // `hint` isn't optional, so every case has one; this checks none is empty.

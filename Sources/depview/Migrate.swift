@@ -2,6 +2,8 @@ import ArgumentParser
 import DepViewCore
 import Foundation
 
+extension MigrationStatus: ExpressibleByArgument {}
+
 struct Migrate: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Tell, for each pod, whether it can move to Swift Package Manager, and what to do next.",
@@ -35,6 +37,10 @@ struct Migrate: AsyncParsableCommand {
     @Flag(help: "Check every pod again, instead of using answers from the last 24 hours.")
     var refresh = false
 
+    @Option(help: ArgumentHelp("Exit with 1 when a pod has this status, for CI. Give it more than once for several.",
+                               valueName: "status"))
+    var failOn: [MigrationStatus] = []
+
     @Flag var format: Format?
 
     @Flag(help: "Also print the next step for pods that are ready.")
@@ -59,6 +65,7 @@ struct Migrate: AsyncParsableCommand {
         case .json: print(try MigrationRenderer.json(report))
         case nil: print(MigrationRenderer(style: color.style, verbose: verbose).text(report))
         }
+        try report.check(noPodIs: failOn)
     }
 
     /// What's known about the pods depview's list doesn't cover: from the last 24 hours, and

@@ -25,6 +25,14 @@ public struct MigrationReport: Equatable, Sendable {
 
     /// How many pods are Ready.
     public var readyCount: Int { items.filter { $0.status == .ready }.count }
+
+    /// Throws when a pod has one of `statuses`, for `--fail-on` (US-07).
+    public func check(noPodIs statuses: [MigrationStatus]) throws {
+        let pods = items.filter { statuses.contains($0.status) }.map(\.pod)
+        guard !pods.isEmpty else { return }
+        // In the report's order, each once.
+        throw DepViewError.podsWithStatus(MigrationStatus.allCases.filter(statuses.contains), pods: pods)
+    }
 }
 
 /// Decides each pod's `MigrationStatus` from the lock file, depview's mapping table and
