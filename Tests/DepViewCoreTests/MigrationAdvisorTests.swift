@@ -302,6 +302,15 @@ struct MigrationAdvisorTests {
         #expect(item.nextStep == "Add github.com/acme/LegacyKit, from 1.4.0. Pick the products you use: LegacyCore and LegacyUI.")
     }
 
+    // SwiftLint's only library is for building tools on it; the pod's replacement is a plugin.
+    @Test func aPackageWithPluginsDoesntGetItsOnlyLibrary() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0"),
+                                          libraries: ["LegacyFramework"], plugins: ["LegacyPlugin"]))
+        #expect(item.status == .ready)
+        #expect(item.products.isEmpty)
+        #expect(item.nextStep == "Add github.com/acme/LegacyKit, from 1.4.0. Pick the products you use: LegacyFramework and LegacyPlugin.")
+    }
+
     @Test func packageWithoutAReadableLibraryIsUnknown() throws {
         let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0")))
         #expect(item.status == .unknown)

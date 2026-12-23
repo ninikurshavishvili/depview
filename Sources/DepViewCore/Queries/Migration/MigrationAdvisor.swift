@@ -209,11 +209,11 @@ public struct MigrationAdvisor: Sendable {
     /// A pod's status from what depview found out about its repository.
     private func itemFromFacts(_ facts: PodFacts, for pod: Pod) -> MigrationItem {
         let shown = facts.repositoryURL.map(Self.display)
-        let choice = Self.choose(from: facts.libraries, for: pod)
+        let choice = Self.choose(from: facts.libraries, plugins: facts.plugins, for: pod)
         switch facts.swiftPackage {
         case .release?, .defaultBranchOnly?:
             guard let url = facts.repositoryURL, let shown else { break }
-            guard !facts.libraries.isEmpty else {
+            guard !facts.libraries.isEmpty || !facts.plugins.isEmpty else {
                 return item(pod, .unknown, reason: "Has a Package.swift, but no library depview can read in it", url: url,
                             nextStep: "Look for the product to add in \(shown)'s Package.swift.")
             }
@@ -239,18 +239,21 @@ public struct MigrationAdvisor: Sendable {
 
     /// The products that replace the pod, only when that's clear (US-06/AC9): the library named
     /// like the pod, or like the subspecs the app uses ("CocoaLumberjack/Swift" is
-    /// CocoaLumberjackSwift), or the only library. Otherwise none, with the libraries in a note.
-    static func choose(from libraries: [String], for pod: Pod) -> (products: [String], notes: [String]) {
+    /// CocoaLumberjackSwift), or the only library. Otherwise none, with the products in a note.
+    /// A package with plugins may replace a tool, like SwiftLint, and then its only library
+    /// isn't what the pod was for.
+    static func choose(from libraries: [String], plugins: [String] = [], for pod: Pod) -> (products: [String], notes: [String]) {
         func library(named name: String) -> String? {
             libraries.first { $0.lowercased() == name.lowercased() }
         }
-        let main = library(named: pod.name) ?? (libraries.count == 1 ? libraries[0] : nil)
+        let main = library(named: pod.name) ?? (libraries.count == 1 && plugins.isEmpty ? libraries[0] : nil)
         let subspecs = pod.usedSubspecs
         let own = subspecs.map { library(named: $0.replacingOccurrences(of: "/", with: "")) }
         let products = unique((subspecs.isEmpty ? [main] : own.map { $0 ?? main }).compactMap { $0 })
         guard !products.isEmpty else {
-            let shown = libraries.count > 6 ? Array(libraries.prefix(5)) + ["\(libraries.count - 5) more"] : libraries
-            return ([], libraries.isEmpty ? [] : ["Pick the products you use: \(list(shown))."])
+            let all = libraries + plugins
+            let shown = all.count > 6 ? Array(all.prefix(5)) + ["\(all.count - 5) more"] : all
+            return ([], all.isEmpty ? [] : ["Pick the products you use: \(list(shown))."])
         }
         // The pod's library may leave out an optional subspec, and Package.swift doesn't say.
         let unmatched = zip(subspecs, own).filter { $0.1 == nil }.map(\.0)

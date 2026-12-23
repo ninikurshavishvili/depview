@@ -12,10 +12,10 @@ struct GitHubChecks: Sendable {
         let releases = try await releases(of: repository)
         if let (release, manifest) = try await firstPackage(in: Self.candidates(releases, for: version), of: repository) {
             return PodFacts(repositoryURL: repository.url, swiftPackage: .release(release.version.description),
-                            libraries: manifest.libraries)
+                            libraries: manifest.libraries, plugins: manifest.plugins)
         }
         if let manifest = try await manifest(of: repository, at: "HEAD") {
-            return PodFacts(repositoryURL: repository.url, swiftPackage: .defaultBranchOnly, libraries: manifest.libraries)
+            return PodFacts(repositoryURL: repository.url, swiftPackage: .defaultBranchOnly, libraries: manifest.libraries, plugins: manifest.plugins)
         }
         let details = try await details(of: repository)
         return PodFacts(repositoryURL: repository.url, swiftPackage: PodFacts.SwiftPackage.none,

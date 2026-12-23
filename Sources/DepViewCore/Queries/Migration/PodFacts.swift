@@ -43,15 +43,18 @@ public struct PodFacts: Codable, Equatable, Sendable {
     /// The library products the Package.swift declares, in its order. Empty when depview
     /// can't read any from it.
     public var libraries: [String]
+    /// The plugins it declares, which replace pods that are tools, like SwiftLint.
+    public var plugins: [String]
     public var isArchived: Bool
     public var lastPush: Date?
     public var obstacle: Obstacle?
 
-    public init(repositoryURL: String? = nil, swiftPackage: SwiftPackage? = nil, libraries: [String] = [],
+    public init(repositoryURL: String? = nil, swiftPackage: SwiftPackage? = nil, libraries: [String] = [], plugins: [String] = [],
                 isArchived: Bool = false, lastPush: Date? = nil, obstacle: Obstacle? = nil) {
         self.repositoryURL = repositoryURL
         self.swiftPackage = swiftPackage
         self.libraries = libraries
+        self.plugins = plugins
         self.isArchived = isArchived
         self.lastPush = lastPush
         self.obstacle = obstacle

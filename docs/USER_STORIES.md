@@ -157,7 +157,7 @@ Requirements: `FR-12`, `FR-13`, `NFR-04`, `NFR-06`
 | AC6 | Any run | — | Only pod names and public repository URLs leave the machine |
 | AC7 | A pod from a private spec repository, or from a `:podspec` or `:http` source | `depview migrate` | Not looked up; Unknown, and the reason says so. When the lock file doesn't say which spec repository a pod is from, depview first looks for it in the CDN's public list, which only takes three digits of a hash, not the name |
 | AC8 | A `Package.swift` for a tools version before 4.0, or none given | — | It doesn't count: SwiftPM no longer opens it |
-| AC9 | A repository with a Swift package | — | The report names a product only when it's clear from `Package.swift`: the one named like the pod or its subspec, or the only library. Otherwise it lists the libraries to choose from. No library depview can read: Unknown |
+| AC9 | A repository with a Swift package | — | The report names a product only when it's clear from `Package.swift`: the one named like the pod or its subspec, or the only library of a package without plugins. Otherwise it lists the products to choose from. No library depview can read: Unknown |
 | AC10 | A podspec that points to a download, or to a repository that isn't on GitHub | — | Unknown, and the reason says which. A download from a GitHub release counts as that repository |
 
 ### US-07 Fail CI on new blockers
