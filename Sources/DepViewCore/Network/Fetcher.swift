@@ -18,6 +18,8 @@ actor Fetcher {
     private var isOffline = false
     private var stopped: [String: PodFacts.Obstacle] = [:]
     private var failures: [String: Int] = [:]
+    /// Requests sent in this run, by address. Pods often share a repository, like Firebase's.
+    private var sent: [URL: Task<HTTPResponse, any Error>] = [:]
 
     init(client: any HTTPClient, token: String? = nil) {
         self.client = client
@@ -26,8 +28,21 @@ actor Fetcher {
         self.token = trimmed.isEmpty ? nil : trimmed
     }
 
-    /// The answer when it's a yes (200) or a no (401, 404); anything else stops the check.
+    /// The answer when it's a yes (200) or a no (401, 404); anything else stops the check. The
+    /// same address is asked once, unless that failed.
     func get(_ url: URL) async throws -> HTTPResponse {
+        if let task = sent[url] { return try await task.value }
+        let task = Task { try await send(url) }
+        sent[url] = task
+        do {
+            return try await task.value
+        } catch {
+            sent[url] = nil
+            throw error
+        }
+    }
+
+    private func send(_ url: URL) async throws -> HTTPResponse {
         let host = url.host ?? ""
         if isOffline { throw CheckStopped(obstacle: .offline) }
         if let obstacle = stopped[host] { throw CheckStopped(obstacle: obstacle) }

@@ -76,6 +76,18 @@ struct FetcherTests {
         #expect(await obstacle(fetcher, api) == nil)
     }
 
+    // Pods from one repository ask for the same tags at the same time.
+    @Test func theSameAddressIsAskedOnce() async throws {
+        let http = FakeHTTP([raw: .ok("package")])
+        let fetcher = Fetcher(client: http)
+        let answers = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<10 { group.addTask { try await fetcher.get(raw).text } }
+            return try await group.reduce(into: []) { $0.append($1) }
+        }
+        #expect(answers == Array(repeating: "package", count: 10))
+        #expect(await http.requests.count == 1)
+    }
+
     // MARK: URLSessionHTTPClient, without sending anything
 
     @Test func aRedirectToAnotherServerDropsTheToken() throws {
