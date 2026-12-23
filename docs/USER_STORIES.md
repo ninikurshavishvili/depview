@@ -14,7 +14,7 @@ Testing test, named in the task.
 | M2 | Pods and Swift packages in one `tree`/`why`/`stats`/`export` | US-02, US-03 | **v1.2.0** | Done |
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Done |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | **v1.4.0** | Backlog |
-| M5 | Release: README, recording, Homebrew | — | **v1.3.0** | In progress |
+| M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
 | M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
 
@@ -179,7 +179,7 @@ Requirements: `FR-15`
 | --- | --- | --- |
 | T-25 | README: CocoaPods and `migrate` in the opening, status table (the CI example needs `--fail-on`, so it moves to M4) | Done |
 | T-26 | `Assets/tapes/migrate.tape` recording on a real open-source CocoaPods app; screenshot | Done |
-| T-27 | CHANGELOG, version string, tag `v1.3.0`, Homebrew formula update | In progress |
+| T-27 | CHANGELOG, version string, tag `v1.3.0`, Homebrew formula update | Done |
 
 ## M6 — Survey and write-up
 
