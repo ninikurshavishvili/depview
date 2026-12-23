@@ -254,7 +254,8 @@ struct MigrationAdvisorTests {
     }
 
     @Test func packageInARepositoryReleaseIsReady() throws {
-        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0")))
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0"),
+                                          libraries: ["LegacyKit", "LegacyKitTesting"]))
         #expect(item.status == .ready)
         #expect(item.products == ["LegacyKit"])
         #expect(item.nextStep == "Add github.com/acme/LegacyKit, product LegacyKit, from 1.4.0.")
@@ -262,23 +263,69 @@ struct MigrationAdvisorTests {
 
     @Test func packageInALaterMajorReleaseIsPartial() throws {
         let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("2.0.0"),
-                                          products: ["Legacy"]))
+                                          libraries: ["Legacy"]))
         #expect(item.status == .partial)
         #expect(item.nextStep == "Plan the 1 → 2 upgrade, then add github.com/acme/LegacyKit, product Legacy, from 2.0.0.")
     }
 
     @Test func packageOnlyOnTheDefaultBranchIsPartial() throws {
-        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .defaultBranchOnly))
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .defaultBranchOnly,
+                                          libraries: ["LegacyKit"]))
         #expect(item.status == .partial)
         #expect(item.reason == "Swift package only on its default branch, not in a release")
         #expect(item.nextStep == "Ask upstream for a release with it, or add github.com/acme/LegacyKit on a branch.")
     }
 
-    @Test func factsThatCouldntBeCheckedAreUnknownWithTheReason() throws {
-        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, unknownReason: "GitHub's rate limit"))
+    // US-06/AC3, AC4: Unknown, with the reason and what to do about it.
+    @Test(arguments: [
+        (PodFacts.Obstacle.offline, "Couldn't check it: offline", "Run depview again when you're online."),
+        (.rateLimit(hasToken: false), "Couldn't check it: GitHub's rate limit",
+         "Set GITHUB_TOKEN to a GitHub token, then run depview again."),
+        (.rateLimit(hasToken: true), "Couldn't check it: GitHub's rate limit", "Run depview again in an hour."),
+        (.notOnGitHub, "Its repository isn't on GitHub, so depview didn't check it",
+         "Look for a Package.swift in github.com/acme/LegacyKit."),
+    ])
+    func factsThatCouldntBeCheckedAreUnknownWithTheReason(obstacle: PodFacts.Obstacle, reason: String, nextStep: String) throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, obstacle: obstacle))
         #expect(item.status == .unknown)
-        #expect(item.reason == "GitHub's rate limit")
-        #expect(item.nextStep == "Look for a Package.swift in github.com/acme/LegacyKit.")
+        #expect(item.reason == reason)
+        #expect(item.nextStep == nextStep)
+    }
+
+    // US-06/AC9: several libraries, none named like the pod.
+    @Test func severalLibrariesAreListedToChooseFrom() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0"),
+                                          libraries: ["LegacyCore", "LegacyUI"]))
+        #expect(item.status == .ready)
+        #expect(item.products.isEmpty)
+        #expect(item.reason == "github.com/acme/LegacyKit, several products")
+        #expect(item.nextStep == "Add github.com/acme/LegacyKit, from 1.4.0. Pick the products you use: LegacyCore and LegacyUI.")
+    }
+
+    @Test func packageWithoutAReadableLibraryIsUnknown() throws {
+        let item = try legacyKit(PodFacts(repositoryURL: Self.legacyKit, swiftPackage: .release("1.2.0")))
+        #expect(item.status == .unknown)
+        #expect(item.reason == "Has a Package.swift, but no library depview can read in it")
+        #expect(item.nextStep == "Look for the product to add in github.com/acme/LegacyKit's Package.swift.")
+    }
+
+    @Test(arguments: [
+        // A subspec's own library, as in CocoaLumberjack/Swift.
+        (["Log/Swift"], ["Log", "LogSwift"], ["LogSwift"], []),
+        // No library for the subspec: the pod's, with a note to check it.
+        (["Log/Extras"], ["Log", "LogSwift"], ["Log"], ["Check that it includes Log/Extras."]),
+        (["Log/Swift", "Log/Extras"], ["Log", "LogSwift"], ["LogSwift", "Log"], ["Check that it includes Log/Extras."]),
+        // Names differ only in case, or there's just one library.
+        ([], ["log", "LogSwift"], ["log"], []),
+        ([], ["Logging"], ["Logging"], []),
+    ] as [([String], [String], [String], [String])])
+    func choosesProductsOnlyWhenTheyAreClear(subspecs: [String], libraries: [String], products: [String], notes: [String]) {
+        var pod = MigrationAdvisor.Pod(name: "Log", node: DependencyNode(id: "Log", name: "Log", version: "1.0.0", url: nil, children: []))
+        pod.isDirect = true
+        pod.directSubspecs = subspecs
+        let choice = MigrationAdvisor.choose(from: libraries, for: pod)
+        #expect(choice.products == products)
+        #expect(choice.notes == notes)
     }
 
     // The reviewed table is more reliable than a repository check.

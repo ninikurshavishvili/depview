@@ -27,40 +27,6 @@ public struct MigrationReport: Equatable, Sendable {
     public var readyCount: Int { items.filter { $0.status == .ready }.count }
 }
 
-/// What depview found out about a pod's repository, for a pod the mapping table doesn't
-/// cover. The online checks fill these in; offline there are none.
-public struct PodFacts: Equatable, Sendable {
-    /// Whether the repository has a Swift package.
-    public enum SwiftPackage: Equatable, Sendable {
-        /// No Package.swift.
-        case none
-        /// A Package.swift from this release on.
-        case release(String)
-        /// A Package.swift on the default branch, but in no release yet.
-        case defaultBranchOnly
-    }
-
-    public var repositoryURL: String?
-    /// nil when depview couldn't tell.
-    public var swiftPackage: SwiftPackage?
-    /// The package's products for the pod; the pod's own name when empty.
-    public var products: [String]
-    public var isArchived: Bool
-    public var lastPush: Date?
-    /// Why depview couldn't tell, like "offline" or "GitHub's rate limit".
-    public var unknownReason: String?
-
-    public init(repositoryURL: String? = nil, swiftPackage: SwiftPackage? = nil, products: [String] = [],
-                isArchived: Bool = false, lastPush: Date? = nil, unknownReason: String? = nil) {
-        self.repositoryURL = repositoryURL
-        self.swiftPackage = swiftPackage
-        self.products = products
-        self.isArchived = isArchived
-        self.lastPush = lastPush
-        self.unknownReason = unknownReason
-    }
-}
-
 /// Decides each pod's `MigrationStatus` from the lock file, depview's mapping table and
 /// any facts about the pods' repositories. Pure: it reads no files and uses no network,
 /// so every rule is tested offline.
@@ -129,6 +95,9 @@ public struct MigrationAdvisor: Sendable {
         var parents = Set<String>()
 
         var isLocal: Bool { node.isLocal }
+
+        /// US-04/AC4: the subspecs the Podfile lists, or for a pod it doesn't list, the ones other pods list.
+        var usedSubspecs: [String] { isDirect ? directSubspecs : subspecsOthersList.sorted() }
     }
 
     /// "Firebase" for "Firebase/Analytics".
@@ -178,9 +147,7 @@ public struct MigrationAdvisor: Sendable {
             let path = Self.relativePath(of: pod.node.url ?? "", from: root ?? "")
             return item(pod, .local, reason: path, nextStep: "Add a Package.swift to \(path).")
         }
-        // US-04/AC4: the subspecs the Podfile lists, or for a pod it doesn't list, the ones other pods list.
-        let subspecs = pod.isDirect ? pod.directSubspecs : pod.subspecsOthersList.sorted()
-        let names = subspecs.isEmpty ? [pod.name] : subspecs
+        let names = pod.usedSubspecs.isEmpty ? [pod.name] : pod.usedSubspecs
         let entries = names.map { ($0, mapping.entry(for: $0)) }
         let known = entries.compactMap(\.1)
         guard !known.isEmpty else {
@@ -212,7 +179,8 @@ public struct MigrationAdvisor: Sendable {
     /// Ready, or Partial when the package's first release is a major version ahead.
     private func versioned(_ pod: Pod, url: String, products: [String], minVersion: PodVersion?,
                            notes: [String]) -> MigrationItem {
-        let add = "add \(Self.display(url)), \(Self.productsText(products))"
+        let package = products.isEmpty ? Self.display(url) : "\(Self.display(url)), \(Self.productsText(products))"
+        let add = "add " + package
         let locked = pod.node.isUnreleased ? nil : pod.node.version.flatMap(PodVersion.init)
         func withNotes(_ step: String) -> String { ([step] + notes).joined(separator: " ") }
 
@@ -223,23 +191,27 @@ public struct MigrationAdvisor: Sendable {
         }
         // Within the same major version, the package's first release can be a little newer.
         let from = [locked, minVersion].compactMap { $0 }.max().map { ", from \($0)" } ?? ""
-        return item(pod, .ready, reason: "\(Self.display(url)), \(Self.productsText(products))", url: url,
+        return item(pod, .ready, reason: products.isEmpty ? package + ", several products" : package, url: url,
                     products: products, nextStep: withNotes(Self.capitalized(add) + from + "."))
     }
 
     /// A pod's status from what depview found out about its repository.
     private func itemFromFacts(_ facts: PodFacts, for pod: Pod) -> MigrationItem {
         let shown = facts.repositoryURL.map(Self.display)
-        let products = facts.products.isEmpty ? [pod.name] : facts.products
+        let choice = Self.choose(from: facts.libraries, for: pod)
         switch facts.swiftPackage {
-        case .release(let version)?:
-            guard let url = facts.repositoryURL else { break }
-            return versioned(pod, url: url, products: products, minVersion: PodVersion(version), notes: [])
-        case .defaultBranchOnly?:
+        case .release?, .defaultBranchOnly?:
             guard let url = facts.repositoryURL, let shown else { break }
+            guard !facts.libraries.isEmpty else {
+                return item(pod, .unknown, reason: "Has a Package.swift, but no library depview can read in it", url: url,
+                            nextStep: "Look for the product to add in \(shown)'s Package.swift.")
+            }
+            if case .release(let version)? = facts.swiftPackage {
+                return versioned(pod, url: url, products: choice.products, minVersion: PodVersion(version), notes: choice.notes)
+            }
             return item(pod, .partial, reason: "Swift package only on its default branch, not in a release",
-                        url: url, products: products,
-                        nextStep: "Ask upstream for a release with it, or add \(shown) on a branch.")
+                        url: url, products: choice.products,
+                        nextStep: (["Ask upstream for a release with it, or add \(shown) on a branch."] + choice.notes).joined(separator: " "))
         case .none?:
             if let reason = abandonment(facts) {
                 return item(pod, .abandoned, reason: reason, url: facts.repositoryURL, nextStep: "Replace it.")
@@ -250,9 +222,28 @@ public struct MigrationAdvisor: Sendable {
         case nil:
             break
         }
-        return item(pod, .unknown, reason: facts.unknownReason ?? "Couldn't check its repository",
-                    url: facts.repositoryURL,
-                    nextStep: "Look for a Package.swift in \(shown ?? "its repository").")
+        return item(pod, .unknown, reason: facts.obstacle?.reason ?? "Couldn't check its repository", url: facts.repositoryURL,
+                    nextStep: facts.obstacle?.nextStep(repository: shown) ?? "Look for a Package.swift in \(shown ?? "its repository").")
+    }
+
+    /// The products that replace the pod, only when that's clear (US-06/AC9): the library named
+    /// like the pod, or like the subspecs the app uses ("CocoaLumberjack/Swift" is
+    /// CocoaLumberjackSwift), or the only library. Otherwise none, with the libraries in a note.
+    static func choose(from libraries: [String], for pod: Pod) -> (products: [String], notes: [String]) {
+        func library(named name: String) -> String? {
+            libraries.first { $0.lowercased() == name.lowercased() }
+        }
+        let main = library(named: pod.name) ?? (libraries.count == 1 ? libraries[0] : nil)
+        let subspecs = pod.usedSubspecs
+        let own = subspecs.map { library(named: $0.replacingOccurrences(of: "/", with: "")) }
+        let products = unique((subspecs.isEmpty ? [main] : own.map { $0 ?? main }).compactMap { $0 })
+        guard !products.isEmpty else {
+            let shown = libraries.count > 6 ? Array(libraries.prefix(5)) + ["\(libraries.count - 5) more"] : libraries
+            return ([], libraries.isEmpty ? [] : ["Pick the products you use: \(list(shown))."])
+        }
+        // The pod's library may leave out an optional subspec, and Package.swift doesn't say.
+        let unmatched = zip(subspecs, own).filter { $0.1 == nil }.map(\.0)
+        return (products, unmatched.isEmpty ? [] : ["Check that it includes \(list(unmatched))."])
     }
 
     /// Why a repository without a Swift package counts as abandoned, or nil: archived, or
