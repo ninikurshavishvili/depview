@@ -4,6 +4,8 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+## 1.4.0 (2026-12-24)
+
 ### Added
 
 - `depview migrate` looks up the pods its own list doesn't cover: their repositories from their podspecs, and on GitHub whether a release has a Swift package. Two new statuses come from it, No SwiftPM and Abandoned. It says so before it starts; `--offline` skips it.
