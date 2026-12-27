@@ -17,9 +17,17 @@ Testing test, named in the task.
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
 | M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
+| M8 | `migrate` tells what moves now and what waits; `--plan` | US-10, US-11 | — | Backlog |
+| M9 | Slow runs say what they're doing and leave no files | US-12 | — | Backlog |
+| M10 | `depview open`: the graph as an interactive page | US-13, US-14 | — | Backlog |
+| M11 | Join the three and release | — | **v1.5.0** | Backlog |
 
 M5 ships before M4: `migrate` is useful offline, and the README already explains
 it, so people get it in v1.3.0. The online checks follow in v1.4.0.
+
+M8, M9 and M10 are built at the same time, in three chats, and ship before M6:
+the survey needs M8's numbers. [PLAN_1_5_0.md](PLAN_1_5_0.md) says which files
+each may change.
 
 ---
 
@@ -227,3 +235,146 @@ Requirements: `FR-17`
 | --- | --- | --- |
 | T-31 | Pick 3 pods; read their issues and contributing guides | Backlog |
 | T-32 | One quality PR per pod; follow up on review | Backlog |
+
+## M8 — Migration order
+
+### US-10 Know which pods can really move now
+
+**As a** developer doing the migration, **I want** depview to tell me when a
+pod with a Swift package has to wait for another pod, **so that** I don't add
+the package and end up with the library in the app twice.
+
+Requirements: `FR-18`
+
+Today's report counts a pod as able to move when it has a Swift package, even
+if a pod that stays in CocoaPods still brings it in. Found on real apps on
+2026-12-27, with depview 1.4.0:
+
+| App | "Can move now" in 1.4.0 | Can move now | Waiting |
+| --- | --- | --- | --- |
+| VLC for iOS | 11 of 15 | 10 | 1, for OneDriveSDK |
+| ProteGO-Safe | 26 of 27 | 12 | 14, for Firebase |
+| Element | 28 of 38 | 22 | 6, for MatrixSDK |
+
+| AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC1 | Ready pod B, and pod A that depends on it and isn't Ready | `depview migrate` | B waits for A: it isn't counted in "can move now", and its line says "waits for A" |
+| AC2 | A depends on B, B on C; A isn't Ready, B and C are | — | B and C both wait for A. Only pods that aren't Ready are named, never B |
+| AC3 | A Ready pod the Podfile lists, that a pod that isn't Ready also depends on | — | It waits too: its Podfile line can go, but the pod stays |
+| AC4 | Any waiting pod | Text and Markdown | Waiting pods have their own group, `» Waiting (n)`, before Ready. The next step says what to solve first (`D-09`, `D-12`) |
+| AC5 | Some pods wait | Summary line | "10 of 15 pods can move to Swift Package Manager now. 1 more waits for OneDriveSDK." With several blockers: "14 more wait for other pods." |
+| AC6 | Any report | `--json` | Each pod has `waitsFor`, a sorted list, empty when nothing holds it back. `status` stays `ready` (`D-07`) |
+| AC7 | A waiting pod | `--fail-on` with any status | Same exit code as in 1.4.0 |
+| AC8 | A pod cycle | — | The report ends, and is the same on every run |
+
+### US-11 Know what to move first
+
+**As an** iOS lead, **I want** an order for the migration, **so that** I can
+split it into pull requests that each leave the app working.
+
+Requirements: `FR-19`
+
+| AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC1 | Two pods that can move and share a dependency | `depview migrate --plan` | They're one step, "Move together", with the reason: the pod they share |
+| AC2 | Pods that share nothing | — | A step each, smallest first, then by name |
+| AC3 | Blockers | After the steps | "Then solve": each pod that isn't Ready, the ones that hold back the most pods first, with how many and its next step |
+| AC4 | A pod that comes with another | — | Not a step of its own; the step says what it brings along |
+| AC5 | Nothing can move | — | Says so, then the blockers |
+| AC6 | `--plan` with `--json` or `--markdown` | — | Markdown prints the steps as a checklist. With `--json`, a usage error (exit code 64) with a hint: the JSON already has `waitsFor` |
+
+| Task | Description | Tests | Status |
+| --- | --- | --- | --- |
+| T-33 | `waitsFor` in `MigrationAdvisor` and `MigrationItem` | `MigrationAdvisorTests` US-10/AC1–AC3, AC8 | Backlog |
+| T-34 | Waiting group, summary line, Markdown and JSON | `MigrationRendererTests`, `MigrateCommandTests` US-10/AC4–AC7 | Backlog |
+| T-35 | `MigrationPlan`: steps and blockers, pure, from the report and the graph | New `MigrationPlanTests` US-11/AC1–AC5 | Backlog |
+| T-36 | `--plan`, in text and Markdown | `MigrateCommandTests` US-11/AC6 | Backlog |
+| T-37 | Mapping entries for the Firebase subspecs depview doesn't cover yet, like `Firebase/Functions` and `Firebase/Performance`, each with a `sourceLink` that was opened | `MappingTableTests` | Backlog |
+| T-38 | README "migrate" text. Not the screenshot: M11 records it | — | Backlog |
+
+## M9 — Progress on slow runs
+
+### US-12 A slow run doesn't look frozen
+
+**As a** developer trying depview for the first time, **I want** to see what it
+is waiting for, **so that** I don't think it's stuck and stop it.
+
+Requirements: `FR-20`, `FR-21`
+
+On 2026-12-27, `depview stats` on the Firefox for iOS repository printed nothing
+for three minutes while SwiftPM downloaded packages, and left a `.build` folder.
+
+| AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC1 | `swift` is done within two seconds | Any command | Nothing extra is printed |
+| AC2 | `swift` takes longer | Any command that reads the project | One dim line on stderr: "Swift is downloading MyApp's packages. The first run can take a few minutes." |
+| AC3 | stderr is a terminal | While waiting | The line also shows the seconds passed and the package being fetched, updates in place, and is cleared before the answer |
+| AC4 | stderr isn't a terminal, or `NO_COLOR` is set | While waiting | The line prints once, without control characters |
+| AC5 | Any run | — | stdout is byte-identical to 1.4.0's |
+| AC6 | A Swift package without `.build` | `depview tree` | No `.build` in it afterwards; depview keeps its copy in `~/Library/Caches/depview` and uses it again next time |
+| AC7 | A Swift package that has `.build` | — | depview uses it, so nothing is downloaded again |
+| AC8 | A Swift package with or without `Package.resolved` | — | Afterwards it's byte-identical, or still missing |
+| AC9 | Ctrl-C while waiting | — | The terminal line is cleared and no `swift` process keeps running |
+
+| Task | Description | Tests | Status |
+| --- | --- | --- | --- |
+| T-39 | `LoadProgress`: when to print and what, with the clock and the output passed in | New `LoadProgressTests` AC1–AC4 | Backlog |
+| T-40 | `SwiftCLI` reports the lines `swift` prints while it runs | `SPMLoaderTests` | Backlog |
+| T-41 | Show progress for Swift packages, and for the local packages of Xcode projects | AC5, `XcodeLoaderTests` | Backlog |
+| T-42 | A scratch folder in the cache when the package has no `.build`; `Package.resolved` left alone | `SPMLoaderTests` AC6–AC8, without the network: a package whose dependency is a local folder | Backlog |
+| T-43 | Check AC3 and AC9 by hand on a large project; README "How it works" | Manual, recorded in the pull request | Backlog |
+
+## M10 — An interactive page
+
+### US-13 See the graph and explore it
+
+**As an** iOS developer, **I want** to open my app's dependencies as a picture I
+can click, **so that** I understand them without reading a long tree.
+
+Requirements: `FR-22`, `FR-23`, `NFR-02`, `NFR-03`, `NFR-08`
+
+| AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC1 | Any project depview reads | `depview open` | It writes one HTML file, opens it in the default browser, and prints where the file is |
+| AC2 | `--output graph.html` | — | It writes that file and doesn't open it |
+| AC3 | The page, with the network off | Opened | It works fully: no outside scripts, fonts or images, and a content security policy that blocks them |
+| AC4 | A package is chosen | Graph view | Every path to it from the app is highlighted, and the page says who uses it directly, as `why` does |
+| AC5 | A project with more than 60 packages | Opened | It starts with the direct dependencies; choosing one shows what's below it. A search field finds any package |
+| AC6 | Local packages or pods | The file is searched for the home folder's path | Not found (`NFR-08`) |
+| AC7 | A package named `</script><b>` | Opened | Shown as text; nothing in a name can run |
+| AC8 | The same project twice | — | Byte-identical files (`NFR-03`) |
+| AC9 | Dark mode, keyboard only, or a screen reader | — | Everything is readable and reachable; colour is never the only signal (`D-04`) |
+
+### US-14 Try a change before making it
+
+**As a** developer cleaning up dependencies, **I want** to see what a removal or
+a move would do, **so that** I choose the ones worth the work.
+
+Requirements: `FR-23`
+
+| AC | Given | When | Then |
+| --- | --- | --- | --- |
+| AC1 | A direct dependency is chosen | "Remove" view | The packages that go away with it are marked and counted; the count matches `+N` in `tree` |
+| AC2 | A package other packages use | "Remove" view | It says which packages must stop using it first |
+| AC3 | Any project | "Brings in" view | Direct dependencies as bars, by how many packages only they bring in, as in `stats` |
+| AC4 | A project with pods | "Migration" view | Each pod's status and next step, from depview's list and answers from the last 24 hours. No network: pods not checked yet say "Run depview migrate" |
+| AC5 | A project without pods | — | No "Migration" view |
+
+| Task | Description | Tests | Status |
+| --- | --- | --- | --- |
+| T-44 | `Dominators`: the packages that are there only because of one, not just how many | `DominatorsTests` US-14/AC1 | Backlog |
+| T-45 | `PageModel`: everything the page shows, computed in Swift; paths from this Mac left out | New `PageModelTests` US-13/AC4–AC6, US-14 | Backlog |
+| T-46 | `HTMLRenderer` and `Resources/page.html`, compiled in with `.embedInCode` | New `HTMLRendererTests` US-13/AC3, AC7, AC8, snapshot | Backlog |
+| T-47 | Page: graph, search, remove, brings in, migration | Manual on VLC and Eigen, recorded in the pull request | Backlog |
+| T-48 | `depview open` with `--output`; error with hint when the browser doesn't open | New `OpenCommandTests` US-13/AC1, AC2; `ErrorTests` | Backlog |
+| T-49 | README: "open" section and Features | — | Backlog |
+
+## M11 — Join and release v1.5.0
+
+| Task | Description | Status |
+| --- | --- | --- |
+| T-50 | The page shows waiting pods and what they wait for (`waitsFor`), with a test | Backlog |
+| T-51 | Run all commands on VLC, Element, Eigen and a Swift package; compare `migrate`'s numbers with the page | Backlog |
+| T-52 | Record `migrate.png` again and add an image of the page (`D-14`) | Backlog |
+| T-53 | Sort the CHANGELOG, update the Roadmap and "Coming next", version string | Backlog |
+| T-54 | Tag `v1.5.0`, GitHub release, Homebrew formula, after Nini's OK | Backlog |

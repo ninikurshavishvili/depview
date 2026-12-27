@@ -7,7 +7,7 @@ dependency graphs. Current work: CocoaPods support and `depview migrate`.
 
 1. Read `docs/README.md`. `docs/` is the source of truth; if code and docs
    disagree, fix one of them in the same PR.
-2. Find the work in `docs/USER_STORIES.md` (milestones `M0`–`M7`). New
+2. Find the work in `docs/USER_STORIES.md` (milestones `M0`–`M11`). New
    behaviour needs a requirement, a story with Given/When/Then criteria, and
    tasks before it is built.
 3. Follow `docs/ENGINEERING_GUIDELINES.md` (layers, no new dependencies, network
