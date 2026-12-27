@@ -213,6 +213,79 @@ struct MigrationAdvisorTests {
         #expect(report.items.count == 1)
     }
 
+    // MARK: Waiting for pods that stay in CocoaPods
+
+    /// A report for pods written as "A > B C": A depends on B and C. The Podfile lists `direct`,
+    /// and the table has a package for each pod in `mapped`; the others are Unknown.
+    private func report(_ pods: [String], direct: [String], mapped: [String]) throws -> MigrationReport {
+        var lines = ["PODS:"]
+        for pod in pods {
+            let parts = pod.components(separatedBy: " > ")
+            let children = parts.count > 1 ? parts[1].split(separator: " ") : []
+            lines.append("  - \(parts[0]) (1.0.0)" + (children.isEmpty ? "" : ":"))
+            lines += children.map { "    - \($0)" }
+        }
+        lines += ["", "DEPENDENCIES:"] + direct.map { "  - \($0)" } + ["", "COCOAPODS: 1.15.2", ""]
+        let folder = try podsProject(lockFile: lines.joined(separator: "\n"))
+        defer { removePodsProject(folder) }
+        let table = MappingTable(mapped.map {
+            MappingEntry(pod: $0, packageURL: "https://github.com/acme/\($0)", products: [$0],
+                         sourceLink: "https://github.com/acme/\($0)/blob/1.0.0/Package.swift")
+        })
+        return MigrationAdvisor(mapping: table).advise(try PodsLoader(keepsSubspecs: true).load(from: folder))
+    }
+
+    // US-10/AC1: the way Base32 waits for OneDriveSDK in VLC.
+    @Test func aReadyPodWaitsForAPodThatStaysAndNeedsIt() throws {
+        let report = try report(["Blocker > Base", "Base", "Free"], direct: ["Blocker", "Free"], mapped: ["Base", "Free"])
+        let base = try item("Base", in: report)
+        #expect(base.status == .ready)
+        #expect(base.waitsFor == ["Blocker"])
+        #expect(!base.canMoveNow)
+        #expect(base.nextStep == "Solve Blocker first. Then add github.com/acme/Base, product Base, from 1.0.0.")
+        #expect(try item("Free", in: report).waitsFor.isEmpty)
+        #expect(try item("Free", in: report).canMoveNow)
+        #expect(try item("Blocker", in: report).waitsFor.isEmpty)
+    }
+
+    // US-10/AC2: through a Ready pod in between, which isn't named.
+    @Test func waitingGoesThroughOtherPods() throws {
+        let report = try report(["A > B", "B > C", "C"], direct: ["A"], mapped: ["B", "C"])
+        #expect(try item("B", in: report).waitsFor == ["A"])
+        #expect(try item("C", in: report).waitsFor == ["A"])
+    }
+
+    // US-10/AC2: every pod that isn't Ready on the way up, by name, ignoring case.
+    @Test func everyBlockerIsNamedInOrder() throws {
+        let report = try report(["Zed > beta", "beta > Core", "Alpha > Core", "Core"],
+                                direct: ["Zed", "Alpha"], mapped: ["Core"])
+        #expect(try item("Core", in: report).waitsFor == ["Alpha", "beta", "Zed"])
+    }
+
+    // US-10/AC3: the Podfile lists Base too, but Blocker still brings it in.
+    @Test func aPodThePodfileListsWaitsToo() throws {
+        let report = try report(["Blocker > Base", "Base"], direct: ["Blocker", "Base"], mapped: ["Base"])
+        #expect(try item("Base", in: report).waitsFor == ["Blocker"])
+    }
+
+    // US-10/AC2: what comes with a waiting pod waits for the same pod.
+    @Test func podsThatComeWithAWaitingPodWaitToo() throws {
+        let report = try report(["Blocker > Kit", "Kit > Helper", "Helper"], direct: ["Blocker"], mapped: ["Kit"])
+        let helper = try item("Helper", in: report)
+        #expect(helper.reason == "comes with Kit")
+        #expect(helper.waitsFor == ["Blocker"])
+        #expect(helper.nextStep == "Solve Blocker first. Nothing to add: it comes with Kit.")
+    }
+
+    // US-10/AC8: the report ends. MigrateCommandTests checks that it's the same on every run.
+    @Test func aPodCycleEnds() throws {
+        let report = try report(["Blocker > One", "One > Two", "Two > Three", "Three > One"],
+                                direct: ["Blocker"], mapped: ["One", "Two", "Three"])
+        for pod in ["One", "Two", "Three"] {
+            #expect(try item(pod, in: report).waitsFor == ["Blocker"], "\(pod)")
+        }
+    }
+
     // MARK: Facts about a repository, for pods the table doesn't cover
 
     /// 1 March 2026, noon UTC.

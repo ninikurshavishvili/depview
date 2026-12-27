@@ -100,6 +100,31 @@ struct MigrateCommandTests {
         #expect(run.output.contains("? Unknown (1)"))
     }
 
+    // US-10/AC8: each run is a new process, which walks sets and dictionaries in another order.
+    @Test func aPodCycleGivesTheSameReportOnEveryRun() throws {
+        let folder = try podsProject(lockFile: """
+            PODS:
+              - Alamofire (5.8.1):
+                - Circle
+              - Circle (1.0.0):
+                - Kingfisher
+              - Kingfisher (7.0.0):
+                - Circle
+
+            DEPENDENCIES:
+              - Alamofire (~> 5.8)
+
+            COCOAPODS: 1.15.2
+            """)
+        defer { removePodsProject(folder) }
+        let first = try depview(["migrate", folder.path, "--offline", "--json"])
+        #expect(first.exitCode == 0)
+        for _ in 0..<7 {
+            let next = try depview(["migrate", folder.path, "--offline", "--json"])
+            #expect(next.output == first.output)
+        }
+    }
+
     @Test func folderWithoutAPodfileLockExitsWith1() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -13,7 +13,15 @@ public struct MigrationItem: Equatable, Sendable {
     public let packageURL: String?
     public let products: [String]
     /// What to do next, as a sentence.
-    public let nextStep: String
+    public var nextStep: String
+    /// For a Ready pod, the pods that keep it in CocoaPods: they aren't Ready, and depend on
+    /// it directly or through others. Sorted by name; empty when the pod can move now (US-10).
+    public var waitsFor: [String] = []
+    /// The pods this one comes with, when it has no package of its own to add (US-05/AC6).
+    var comesWith: [String] = []
+
+    /// True when the pod's package can be added now, without the library ending up in the app twice.
+    public var canMoveNow: Bool { status == .ready && waitsFor.isEmpty }
 }
 
 /// The answer to `depview migrate`: every pod in a Podfile.lock, worst status first.
@@ -62,6 +70,7 @@ public struct MigrationAdvisor: Sendable {
 
         // Pods that only come in through other pods follow those pods (US-05/AC6), so a
         // pod's status needs its parents' first.
+        // Pods are visited by name, so a pod cycle gives the same report on every run (US-10/AC8).
         func item(for name: String) -> MigrationItem {
             if let item = final[name] { return item }
             guard let pod = found[name] else { preconditionFailure("\(name) isn't a pod") }
@@ -69,7 +78,7 @@ public struct MigrationAdvisor: Sendable {
             defer { visiting.remove(name) }
             var result = ownItem(for: pod, root: pods.nodes[pods.rootID]?.url)
             if !pod.isDirect, !pod.isLocal, !pod.parents.isEmpty, pod.parents.allSatisfy({ !visiting.contains($0) }) {
-                let parents = pod.parents.map(item(for:))
+                let parents = pod.parents.sorted().map(item(for:))
                 if parents.allSatisfy({ $0.status == .ready || $0.status == .partial }) {
                     result = comesWith(pod, ancestors: Self.bringers(of: name, in: found, followers: followers),
                                        status: parents.contains { $0.status == .partial } ? .partial : .ready)
@@ -80,7 +89,9 @@ public struct MigrationAdvisor: Sendable {
             return result
         }
 
-        let items = found.keys.map(item(for:)).sorted { left, right in
+        let statuses = found.keys.sorted().map(item(for:))
+        let blockers = Set(statuses.filter { $0.status != .ready }.map(\.pod))
+        let items = statuses.map { Self.waiting($0, for: blockers, in: found) }.sorted { left, right in
             left.status != right.status ? left.status.rank < right.status.rank
                 : left.pod.lowercased() < right.pod.lowercased()
         }
@@ -156,6 +167,26 @@ public struct MigrationAdvisor: Sendable {
             if followers.contains(next) { queue += pod.parents } else { found.insert(next) }
         }
         return found.sorted { $0.lowercased() < $1.lowercased() }
+    }
+
+    /// `item` with the `blockers` it waits for: a Ready pod stays in CocoaPods while a pod there
+    /// needs it, however many pods are in between (US-10/AC1, AC2).
+    static func waiting(_ item: MigrationItem, for blockers: Set<String>, in pods: [String: Pod]) -> MigrationItem {
+        guard item.status == .ready else { return item }
+        var seen: Set<String> = [item.pod]
+        var queue = Array(pods[item.pod]?.parents ?? [])
+        while let next = queue.popLast() {
+            guard seen.insert(next).inserted, let pod = pods[next] else { continue }
+            queue += pod.parents
+        }
+        var item = item
+        item.waitsFor = seen.intersection(blockers).sorted { ($0.lowercased(), $0) < ($1.lowercased(), $1) }
+        if !item.waitsFor.isEmpty {
+            let add = "Add "
+            item.nextStep = "Solve \(shortList(item.waitsFor)) first. "
+                + (item.nextStep.hasPrefix(add) ? "Then add " + item.nextStep.dropFirst(add.count) : item.nextStep)
+        }
+        return item
     }
 
     // MARK: - Statuses
@@ -282,9 +313,11 @@ public struct MigrationAdvisor: Sendable {
     }
 
     private func comesWith(_ pod: Pod, ancestors: [String], status: MigrationStatus) -> MigrationItem {
-        let names = Self.list(ancestors.count > 3 ? Array(ancestors.prefix(3)) + ["\(ancestors.count - 3) more"] : ancestors)
-        return item(pod, status, reason: "comes with \(names)",
-                    nextStep: status == .ready ? "Nothing to add: it comes with \(names)." : "Nothing to add: it moves with \(names).")
+        let names = Self.shortList(ancestors)
+        var item = item(pod, status, reason: "comes with \(names)",
+                        nextStep: status == .ready ? "Nothing to add: it comes with \(names)." : "Nothing to add: it moves with \(names).")
+        item.comesWith = ancestors
+        return item
     }
 
     private func item(_ pod: Pod, _ status: MigrationStatus, reason: String, url: String? = nil,
@@ -313,6 +346,11 @@ public struct MigrationAdvisor: Sendable {
     static func list(_ items: [String]) -> String {
         guard items.count > 1 else { return items.first ?? "" }
         return items.dropLast().joined(separator: ", ") + " and " + items[items.count - 1]
+    }
+
+    /// The first three names, and how many more there are: "A, B, C and 2 more".
+    static func shortList(_ names: [String]) -> String {
+        list(names.count > 3 ? Array(names.prefix(3)) + ["\(names.count - 3) more"] : names)
     }
 
     /// `path` relative to the folder `base`, like "../MyLib", the way a Podfile writes it.
