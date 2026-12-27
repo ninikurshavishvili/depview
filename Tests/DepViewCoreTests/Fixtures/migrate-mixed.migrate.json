@@ -9,7 +9,10 @@
       ],
       "reason" : "Swift package from 10.0.0 (major update)",
       "status" : "partial",
-      "version" : "9.0.0"
+      "version" : "9.0.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Add a Package.swift to ../MyLib.",
@@ -20,7 +23,10 @@
       ],
       "reason" : "../MyLib",
       "status" : "local",
-      "version" : null
+      "version" : null,
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Look for a Package.swift in its repository.",
@@ -31,7 +37,10 @@
       ],
       "reason" : "Not in depview's list, and not checked online",
       "status" : "unknown",
-      "version" : "1.4.0"
+      "version" : "1.4.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Add github.com/Alamofire/Alamofire, product Alamofire, from 5.8.1.",
@@ -42,7 +51,10 @@
       ],
       "reason" : "github.com/Alamofire/Alamofire, product Alamofire",
       "status" : "ready",
-      "version" : "5.8.1"
+      "version" : "5.8.1",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Add github.com/danielgindi/Charts, product Charts, from 3.0.5. From 5.0.0 the pod and the product are called DGCharts.",
@@ -53,7 +65,10 @@
       ],
       "reason" : "github.com/danielgindi/Charts, product Charts",
       "status" : "ready",
-      "version" : "3.0.4"
+      "version" : "3.0.4",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Add github.com/firebase/firebase-ios-sdk, product FirebaseCrashlytics, from 10.18.0.",
@@ -64,7 +79,10 @@
       ],
       "reason" : "github.com/firebase/firebase-ios-sdk, product FirebaseCrashlytics",
       "status" : "ready",
-      "version" : "10.18.0"
+      "version" : "10.18.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -75,7 +93,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "10.18.0"
+      "version" : "10.18.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -86,7 +107,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "10.18.0"
+      "version" : "10.18.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -97,7 +121,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "9.3.0"
+      "version" : "9.3.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -108,7 +135,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "7.12.0"
+      "version" : "7.12.0",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -119,7 +149,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "2.30909.1"
+      "version" : "2.30909.1",
+      "waitsFor" : [
+
+      ]
     },
     {
       "nextStep" : "Nothing to add: it comes with Firebase.",
@@ -130,7 +163,10 @@
       ],
       "reason" : "comes with Firebase",
       "status" : "ready",
-      "version" : "2.3.1"
+      "version" : "2.3.1",
+      "waitsFor" : [
+
+      ]
     }
   ],
   "project" : "MyApp",

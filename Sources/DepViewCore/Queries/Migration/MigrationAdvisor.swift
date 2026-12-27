@@ -22,13 +22,17 @@ public struct MigrationItem: Equatable, Sendable {
 
     /// True when the pod's package can be added now, without the library ending up in the app twice.
     public var canMoveNow: Bool { status == .ready && waitsFor.isEmpty }
+
+    /// "✓ Ready", or "» Waiting" for a Ready pod that has to wait (D-12). Waiting isn't a status
+    /// of its own, so `--fail-on` and scripts that read the JSON keep working.
+    public var label: String { waitsFor.isEmpty ? status.label : "» Waiting" }
 }
 
 /// The answer to `depview migrate`: every pod in a Podfile.lock, worst status first.
 public struct MigrationReport: Equatable, Sendable {
     /// The project's name: its folder.
     public let project: String
-    /// Sorted by status, worst first, then by pod name.
+    /// Sorted by status, worst first, with waiting pods before the other Ready ones, then by pod name.
     public let items: [MigrationItem]
 
     /// How many pods are Ready, the ones that wait for other pods included.
@@ -98,8 +102,9 @@ public struct MigrationAdvisor: Sendable {
         let statuses = found.keys.sorted().map(item(for:))
         let blockers = Set(statuses.filter { $0.status != .ready }.map(\.pod))
         let items = statuses.map { Self.waiting($0, for: blockers, in: found) }.sorted { left, right in
-            left.status != right.status ? left.status.rank < right.status.rank
-                : left.pod.lowercased() < right.pod.lowercased()
+            if left.status != right.status { return left.status.rank < right.status.rank }
+            if left.canMoveNow != right.canMoveNow { return right.canMoveNow }
+            return left.pod.lowercased() < right.pod.lowercased()
         }
         return MigrationReport(project: pods.nodes[pods.rootID]?.name ?? "", items: items)
     }

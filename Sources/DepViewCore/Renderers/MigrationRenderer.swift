@@ -12,6 +12,7 @@ public struct MigrationRenderer: Sendable {
     /// gets a line of its own, so it doesn't push every pod's details right (US-05/AC7).
     static let nameWidth = 28
     /// This many Unknown pods with the same reason and next step print as one block (US-05/AC8).
+    /// So do this many pods that wait for the same pods.
     static let blockSize = 3
 
     public init(style: Style = .plain, verbose: Bool = false) {
@@ -63,54 +64,70 @@ public struct MigrationRenderer: Sendable {
         // The pod and its version in one column, the reason and next step in the next. Pods in
         // a block don't print in the column, so they don't widen it.
         let names = report.items.map { [$0.pod, $0.version].compactMap { $0 }.joined(separator: " ") }
-        let blocks = Set(Self.blocks(report.items.filter { $0.status == .unknown }))
+        let blocks = Set(blocks(report.items))
         let rowNames = zip(report.items, names).filter { !blocks.contains(Advice($0.0)) }.map(\.1)
         let column = 2 + min((rowNames.isEmpty ? names : rowNames).map(\.count).max() ?? 0, Self.nameWidth) + 2
         let indent = String(repeating: " ", count: column)
 
-        for status in MigrationStatus.allCases {
-            let items = report.items.enumerated().filter { $0.element.status == status }
-            guard !items.isEmpty else { continue }
-            lines.append(style.status(status, "\(status.label) (\(items.count))"))
-            let blocks = status == .unknown ? Self.blocks(items.map(\.element)) : []
+        for (status, isWaiting) in MigrationStatus.allCases.flatMap({ $0 == .ready ? [($0, true), ($0, false)] : [($0, false)] }) {
+            let items = report.items.enumerated().filter { $0.element.status == status && $0.element.waitsFor.isEmpty != isWaiting }
+            guard let label = items.first?.element.label else { continue }
+            let title = "\(label) (\(items.count))"
+            lines.append(isWaiting ? style.yellow(title) : style.status(status, title))
             for (index, item) in items where !blocks.contains(Advice(item)) {
                 var first = "  " + names[index].padding(toLength: column - 2, withPad: " ", startingAt: 0)
                 if names[index].count > Self.nameWidth {
                     lines.append("  " + names[index])
                     first = indent
                 }
-                lines += wrap(item.reason, first: first, rest: indent)
-                if status != .ready || verbose {
+                lines += wrap(Self.details(item), first: first, rest: indent)
+                if !item.canMoveNow || verbose {
                     lines += wrap(item.nextStep, first: indent + style.dim("→") + " ", rest: indent + "  ",
                                   firstWidth: column + 2)
                 }
             }
-            for advice in blocks {
+            for advice in self.blocks(items.map(\.element)) {
                 lines += wrapList(items.filter { Advice($0.element) == advice }.map { names[$0.offset] }, indent: "  ")
                 lines += wrap(advice.reason, first: indent, rest: indent)
-                lines += wrap("For each, " + advice.nextStep.prefix(1).lowercased() + advice.nextStep.dropFirst(),
-                              first: indent + style.dim("→") + " ", rest: indent + "  ", firstWidth: column + 2)
+                lines += wrap(advice.nextStep, first: indent + style.dim("→") + " ", rest: indent + "  ",
+                              firstWidth: column + 2)
             }
         }
         return lines.joined(separator: "\n")
     }
 
+    /// Why a pod has its status, or for a waiting pod, what it waits for: that matters first, and
+    /// its next step says what to add later.
+    private static func details(_ item: MigrationItem) -> String {
+        item.waitsFor.isEmpty ? item.reason : "waits for " + MigrationAdvisor.shortList(item.waitsFor)
+    }
+
     /// What a pod is told: pods told the same thing can share a block.
     private struct Advice: Hashable {
+        let status: MigrationStatus
         let reason: String
         let nextStep: String
 
         init(_ item: MigrationItem) {
-            reason = item.reason
-            nextStep = item.nextStep
+            status = item.status
+            if item.waitsFor.isEmpty {
+                reason = item.reason
+                nextStep = "For each, " + item.nextStep.prefix(1).lowercased() + item.nextStep.dropFirst()
+            } else {
+                let names = MigrationAdvisor.shortList(item.waitsFor)
+                reason = "each waits for " + names
+                nextStep = "Solve \(names) first."
+            }
         }
     }
 
-    /// The advice that at least `blockSize` of `items` share, in the order it first comes up.
-    private static func blocks(_ items: [MigrationItem]) -> [Advice] {
-        let counts = Dictionary(items.map { (Advice($0), 1) }, uniquingKeysWith: +)
+    /// The advice that at least `blockSize` Unknown or waiting pods share, in the order it first
+    /// comes up. With --verbose, waiting pods keep their rows, which say what to add later.
+    private func blocks(_ items: [MigrationItem]) -> [Advice] {
+        let advice = items.filter { $0.status == .unknown || (!$0.waitsFor.isEmpty && !verbose) }.map(Advice.init)
+        let counts = Dictionary(advice.map { ($0, 1) }, uniquingKeysWith: +)
         var seen = Set<Advice>()
-        return items.map(Advice.init).filter { counts[$0, default: 0] >= blockSize && seen.insert($0).inserted }
+        return advice.filter { counts[$0, default: 0] >= Self.blockSize && seen.insert($0).inserted }
     }
 
     /// "A 1.0, B 2.0, C 3.0" over as many lines as it needs, breaking only between pods.
@@ -136,7 +153,7 @@ public struct MigrationRenderer: Sendable {
         guard !report.items.isEmpty else { return lines[0] }
         lines += ["", "| Status | Pod | Version | Details | Next step |", "| --- | --- | --- | --- | --- |"]
         for item in report.items {
-            let cells = [item.status.label, "`\(item.pod)`", item.version ?? "", item.reason, item.nextStep]
+            let cells = [item.label, "`\(item.pod)`", item.version ?? "", details(item), item.nextStep]
             lines.append("| " + cells.map(cell).joined(separator: " | ") + " |")
         }
         return lines.joined(separator: "\n")
@@ -179,6 +196,7 @@ public struct MigrationRenderer: Sendable {
         let packageURL: String?
         let products: [String]
         let nextStep: String
+        let waitsFor: [String]
 
         init(_ item: MigrationItem) {
             pod = item.pod
@@ -188,6 +206,7 @@ public struct MigrationRenderer: Sendable {
             packageURL = item.packageURL
             products = item.products
             nextStep = item.nextStep
+            waitsFor = item.waitsFor
         }
 
         // Written out so nil becomes null instead of a missing key.
@@ -200,10 +219,11 @@ public struct MigrationRenderer: Sendable {
             try container.encode(packageURL, forKey: .packageURL)
             try container.encode(products, forKey: .products)
             try container.encode(nextStep, forKey: .nextStep)
+            try container.encode(waitsFor, forKey: .waitsFor)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case pod, version, status, reason, packageURL, products, nextStep
+            case pod, version, status, reason, packageURL, products, nextStep, waitsFor
         }
     }
 

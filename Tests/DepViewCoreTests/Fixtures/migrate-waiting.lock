@@ -1,0 +1,43 @@
+PODS:
+  - Alamofire (5.8.1)
+  - Charts (3.0.5)
+  - Firebase/CoreOnly (10.18.0):
+    - FirebaseCore (= 10.18.0)
+  - Firebase/Crashlytics (10.18.0):
+    - Firebase/CoreOnly
+    - FirebaseCrashlytics (~> 10.18.0)
+  - FirebaseCore (10.18.0):
+    - GoogleUtilities/Environment (~> 7.12)
+  - FirebaseCrashlytics (10.18.0):
+    - FirebaseCore (~> 10.5)
+  - GoogleUtilities/Environment (7.12.0)
+  - LegacyAnalytics (2.1.0):
+    - Firebase/Crashlytics (~> 10.18)
+  - LegacyKit (1.4.0):
+    - Charts (~> 3.0)
+  - Moya (14.0.0):
+    - Moya/Core (= 14.0.0)
+  - Moya/Core (14.0.0):
+    - Alamofire (~> 5.0)
+
+DEPENDENCIES:
+  - Alamofire (~> 5.8)
+  - Charts (~> 3.0)
+  - Firebase/Crashlytics (~> 10.18)
+  - LegacyAnalytics (~> 2.1)
+  - LegacyKit (~> 1.4)
+  - Moya (~> 14.0)
+
+SPEC REPOS:
+  trunk:
+    - Alamofire
+    - Charts
+    - Firebase
+    - FirebaseCore
+    - FirebaseCrashlytics
+    - GoogleUtilities
+    - LegacyAnalytics
+    - LegacyKit
+    - Moya
+
+COCOAPODS: 1.15.2
