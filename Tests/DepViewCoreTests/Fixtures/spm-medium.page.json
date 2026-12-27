@@ -135,8 +135,7 @@
 
       ],
       "why" : [
-        "Every path to it goes through swift-dependencies.",
-        "Used directly by swift-dependencies, combine-schedulers and swift-clocks."
+        "Every path to it goes through swift-dependencies."
       ]
     },
     {
@@ -210,8 +209,7 @@
 
       ],
       "why" : [
-        "Every path to it goes through swift-dependencies.",
-        "Used directly by swift-dependencies, combine-schedulers and swift-clocks."
+        "Every path to it goes through swift-dependencies."
       ]
     }
   ],

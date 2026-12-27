@@ -42,7 +42,8 @@ public struct PageModel: Encodable, Equatable, Sendable {
         public let usedBy: [Int]
         /// Every package on a path from the project to this one, without this one.
         public let above: [Int]
-        /// Why it's in the project, in `why`'s words.
+        /// Why it's in the project, in `why`'s words. When several packages use it, `usedBy`
+        /// is the rest of the answer.
         public let why: [String]
         /// What it takes to remove it, and what that does.
         public let removal: [String]
@@ -95,9 +96,7 @@ public struct PageModel: Encodable, Equatable, Sendable {
                 above: Self.above(index, usedBy: usedBy),
                 why: isProject ? [] : Self.why(node.name, project: names[0],
                                                through: dominators.through(node.id).compactMap { graph.nodes[$0]?.name },
-                                               // In why's order, so the sentences are the same.
-                                               usedBy: parents[node.id, default: []].compactMap { graph.nodes[$0]?.name },
-                                               isDirect: usedBy[index].contains(0)),
+                                               usedBy: usedBy[index].map { names[$0] }, isDirect: usedBy[index].contains(0)),
                 removal: isProject ? [] : Self.removal(node.name, project: names[0], isDirect: usedBy[index].contains(0),
                                                        blockers: blockers.map { names[$0] }, goesToo: goesToo.count),
                 blockers: isProject ? [] : blockers,
@@ -147,15 +146,12 @@ public struct PageModel: Encodable, Equatable, Sendable {
 
     private static func why(_ name: String, project: String, through: [String], usedBy: [String],
                             isDirect: Bool) -> [String] {
-        let users = usedBy.count > 5 ? usedBy.prefix(5) + ["\(usedBy.count - 5) more"] : usedBy[...]
-        let who = switch usedBy.count {
-        case 1 where isDirect: "\(project) uses it directly."
-        case 1: "Only \(usedBy[0]) uses it directly, so that's where to remove \(name)."
-        default: "Used directly by \(MigrationAdvisor.list(Array(users)))."
-        }
         // With one user, "every path goes through" it says nothing new.
-        guard !through.isEmpty, through != usedBy else { return [who] }
-        return ["Every path to it goes through \(MigrationAdvisor.list(through)).", who]
+        let chain = through.isEmpty || through == usedBy ? []
+            : ["Every path to it goes through \(MigrationAdvisor.list(through))."]
+        guard usedBy.count == 1 else { return chain }
+        return chain + [isDirect ? "\(project) uses it directly."
+            : "Only \(usedBy[0]) uses it directly, so that's where to remove \(name)."]
     }
 
     private static func removal(_ name: String, project: String, isDirect: Bool, blockers: [String],
