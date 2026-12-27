@@ -45,9 +45,11 @@ public struct PageModel: Encodable, Equatable, Sendable {
         /// Why it's in the project, in `why`'s words. When several packages use it, `usedBy`
         /// is the rest of the answer.
         public let why: [String]
-        /// What it takes to remove it, and what that does.
-        public let removal: [String]
-        /// The packages that have to stop using it first.
+        /// What removing it does, in a sentence that follows the list of `blockers`. Empty for
+        /// the project.
+        public let removal: String
+        /// The packages that have to stop using it first, the project among them if it uses it
+        /// too. Empty when only the project does.
         public let blockers: [Int]
         /// The packages that go away with it: the `+N` in `tree`.
         public let goesToo: [Int]
@@ -83,7 +85,8 @@ public struct PageModel: Encodable, Equatable, Sendable {
         packages = nodes.enumerated().map { index, node in
             let goesToo = places(dominators.packagesOnlyThrough(node.id))
             // A package that goes away anyway, in a cycle, doesn't have to stop using it first.
-            let blockers = usedBy[index].filter { $0 != 0 && $0 != index && !goesToo.contains($0) }
+            let users = usedBy[index].filter { $0 != index && !goesToo.contains($0) }
+            let blockers = users == [0] ? [] : users
             let isProject = index == 0
             return Package(
                 name: node.name,
@@ -97,8 +100,8 @@ public struct PageModel: Encodable, Equatable, Sendable {
                 why: isProject ? [] : Self.why(node.name, project: names[0],
                                                through: dominators.through(node.id).compactMap { graph.nodes[$0]?.name },
                                                usedBy: usedBy[index].map { names[$0] }, isDirect: usedBy[index].contains(0)),
-                removal: isProject ? [] : Self.removal(node.name, project: names[0], isDirect: usedBy[index].contains(0),
-                                                       blockers: blockers.map { names[$0] }, goesToo: goesToo.count),
+                removal: isProject ? "" : Self.removal(node.name, project: names[0], hasBlockers: !blockers.isEmpty,
+                                                       goesToo: goesToo.count),
                 blockers: isProject ? [] : blockers,
                 goesToo: isProject ? [] : goesToo)
         }
@@ -154,17 +157,10 @@ public struct PageModel: Encodable, Equatable, Sendable {
             : "Only \(usedBy[0]) uses it directly, so that's where to remove \(name)."]
     }
 
-    private static func removal(_ name: String, project: String, isDirect: Bool, blockers: [String],
-                                goesToo: Int) -> [String] {
-        guard !blockers.isEmpty else {
-            return [goesToo == 0 ? "Remove it from \(project), and only \(name) goes away."
-                : "Remove it from \(project), and \(counted(goesToo, "package")) \(goesToo == 1 ? "goes" : "go") away with it."]
-        }
-        let shown = blockers.count > 5 ? blockers.prefix(5) + ["\(blockers.count - 5) more"] : blockers[...]
-        let users = MigrationAdvisor.list((isDirect ? [project] : []) + shown)
-        return ["\(users) must stop using it first.",
-                goesToo == 0 ? "Then only \(name) goes away."
-                    : "Then \(counted(goesToo, "package")) \(goesToo == 1 ? "goes" : "go") away with it."]
+    private static func removal(_ name: String, project: String, hasBlockers: Bool, goesToo: Int) -> String {
+        let first = hasBlockers ? "After that" : "Remove it from \(project)"
+        guard goesToo > 0 else { return "\(first)\(hasBlockers ? "," : ", and") only \(name) goes away." }
+        return "\(first)\(hasBlockers ? "," : ", and") \(counted(goesToo, "package")) \(goesToo == 1 ? "goes" : "go") away with it."
     }
 
     // MARK: - Private to this Mac

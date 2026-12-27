@@ -49,6 +49,11 @@ header > :first-child { flex: 1 1 300px; min-width: 0; }
 #results button:hover .quiet, #results button:focus .quiet { color: inherit; }
 #results p { padding: 5px 8px; }
 
+#views { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 12px; }
+#views button { padding: 5px 13px; background: var(--card); border: 1px solid var(--quiet); border-radius: 7px; }
+#views button:hover { border-color: var(--ink); }
+#views button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--back); font-weight: 600; }
+
 /* The graph, with what's known about the chosen package next to it. */
 main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
 #graph { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -76,6 +81,11 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 .aside .name { font-weight: 400; color: var(--quiet); }
 .aside .detail { color: var(--quiet); }
 .box.path { box-shadow: 0 0 0 2px var(--ink); }
+/* In the Remove view. A line through the name and a word say it without the colour. */
+.box.goes { border-style: dashed; border-color: var(--gone); }
+.box.goes .name span:first-child { text-decoration: line-through; }
+.box.goes .detail, .box.blocks .detail { color: var(--gone); font-weight: 600; }
+.box.blocks { box-shadow: 0 0 0 2px var(--gone); }
 .box.chosen { background: var(--ink); border-color: var(--ink); }
 .box.chosen span { color: var(--back); }
 
@@ -87,6 +97,15 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
   background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; text-align: left; overflow-wrap: anywhere;
 }
 .chips button:hover, .plain:hover { border-color: var(--ink); }
+
+.list { flex: 1; min-width: 0; overflow: auto; padding: 18px 20px 32px; }
+.list > * { max-width: 860px; }
+.bars { list-style: none; margin-top: 14px; }
+.bars button { display: grid; grid-template-columns: minmax(110px, 240px) 1fr; gap: 14px; align-items: center; width: 100%; padding: 5px 8px; background: none; border: 0; border-radius: 6px; text-align: left; }
+.bars button:hover { background: var(--card); }
+.bars button > span:first-child { overflow-wrap: anywhere; }
+.bar { display: flex; align-items: center; gap: 9px; }
+.bar i { flex: 0 1 auto; height: 15px; min-width: 4px; background: var(--release); border-radius: 3px; }
 
 @media (max-width: 760px) {
   body { height: auto; min-height: 100vh; }
@@ -105,6 +124,7 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
     <div id="results" hidden></div>
   </div>
 </header>
+<nav id="views" aria-label="Views"></nav>
 <noscript><p>This page needs JavaScript to draw the graph. It doesn't load anything from the network.</p></noscript>
 <main>
   <section id="graph" aria-label="Dependency graph">
@@ -112,6 +132,7 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
     <div id="canvas"><div id="stage" role="group" aria-label="Packages. Arrow keys move, Return chooses, Escape clears."></div></div>
   </section>
   <aside id="details" aria-label="About the chosen package"></aside>
+  <section id="weights" class="list" aria-label="Brings in" hidden></section>
 </main>
 <p id="status" class="spoken" role="status"></p>
 <script type="application/json" id="data">{{data}}</script>
@@ -124,6 +145,9 @@ const packages = page.packages;
 const byId = (id) => document.getElementById(id);
 const width = 196, height = 44, across = 64, down = 11, margin = 20;
 
+const views = [["why", "Why is it here?"], ["remove", "What if I remove it?"], ["weights", "What brings in the most?"]];
+
+let view = "why";      // one of `views`
 let chosen = null;     // the chosen package's place in `packages`
 let cursor = 0;        // the box the Tab key goes to; the arrow keys move it
 let boxes = new Map(); // place → { column, x, y, element }
@@ -183,11 +207,28 @@ function layOut(shown) {
 }
 
 /// How each box looks for the chosen package: its class, and the words that say the same.
+/// In the Remove view the words replace the version, so the colour isn't the only signal.
 function look(index) {
   if (chosen === null) return { style: "" };
+  const item = packages[chosen];
+  if (view === "remove") {
+    if (index === chosen) return { style: "chosen", words: "removed" };
+    if (item.goesToo.includes(index)) return { style: "goes", words: "goes away too" };
+    if (item.blockers.includes(index)) return { style: "blocks", words: "must stop using it first" };
+    return { style: "aside" };
+  }
   if (index === chosen) return { style: "chosen", spoken: "chosen" };
-  if (packages[chosen].above.includes(index)) return { style: "path", spoken: `on a path to ${packages[chosen].name}` };
+  if (item.above.includes(index)) return { style: "path", spoken: `on a path to ${item.name}` };
   return { style: "aside" };
+}
+
+/// The lines to make strong: every path to the chosen package, or in the Remove view the
+/// ones that have to go first.
+function isStrong(from, to) {
+  if (chosen === null) return false;
+  if (view === "remove") return to === chosen && (packages[chosen].blockers.includes(from) || from === 0);
+  const above = packages[chosen].above;
+  return above.includes(from) && (to === chosen || above.includes(to));
 }
 
 function drawGraph() {
@@ -204,7 +245,6 @@ function drawGraph() {
   svg.setAttribute("width", layout.width);
   svg.setAttribute("height", layout.height);
   svg.setAttribute("aria-hidden", "true");
-  const onPath = new Set(chosen === null ? [] : packages[chosen].above);
   const lines = [], strong = [];
   for (const [index, from] of isList ? [] : boxes) {
     for (const child of packages[index].uses) {
@@ -214,7 +254,7 @@ function drawGraph() {
       const x1 = from.x + width, y1 = from.y + height / 2, x2 = to.x, y2 = to.y + height / 2;
       const bend = Math.max(across / 2, Math.abs(x2 - x1) / 2);
       line.setAttribute("d", `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
-      const highlighted = onPath.has(index) && (child === chosen || onPath.has(child));
+      const highlighted = isStrong(index, child);
       if (highlighted) line.setAttribute("class", "path");
       (highlighted ? strong : lines).push(line);
     }
@@ -225,10 +265,10 @@ function drawGraph() {
   const inOrder = isList ? [...boxes] : [...boxes].sort(([, a], [, b]) => a.column - b.column || a.y - b.y);
   stage.replaceChildren(svg, ...inOrder.map(([index, place]) => {
     const { name, detail, kind, goesToo } = packages[index];
-    const { style, spoken } = look(index);
-    const text = detail || "your project";
+    const { style, words, spoken } = look(index);
+    const text = words ?? (detail || "your project");
     const box = element("button", {
-      type: "button", className: `box ${kind} ${style}`, title: `${name}\n${text}`, tabIndex: index === cursor ? 0 : -1,
+      type: "button", className: `box ${kind} ${style}`, title: `${name}\n${detail || text}`, tabIndex: index === cursor ? 0 : -1,
       "aria-pressed": index === chosen, "aria-label": [name, text, goesToo.length ? `brings in ${goesToo.length}` : "", spoken].filter(Boolean).join(", "),
       onclick: () => choose(index === 0 ? null : index), onfocus: () => moveCursor(index),
     }, element("span", { className: "name" }, element("span", { textContent: name }),
@@ -243,10 +283,13 @@ function drawGraph() {
 }
 
 function drawHint() {
-  let text = "Choose a package to see every path to it from your project.";
+  const removes = view === "remove";
+  let text = removes ? "Choose a package to see what goes away with it." : "Choose a package to see every path to it from your project.";
   if (packages.length === 1) text = `${page.project} has no dependencies.`;
   if (showsOnlyDirect()) text = `${page.project}'s direct dependencies. Choose one to see what's below it, or find any package by name.`;
-  if (chosen !== null) text = `Every path from ${page.project} to ${packages[chosen].name} is highlighted.`;
+  if (chosen !== null && !removes) text = `Every path from ${page.project} to ${packages[chosen].name} is highlighted.`;
+  if (chosen !== null && removes) text = `Without ${packages[chosen].name}, the crossed-out packages go away too.`;
+  if (chosen !== null && removes && !packages[chosen].goesToo.length) text = `Without ${packages[chosen].name}, every other package stays.`;
   byId("hint").textContent = text;
   byId("clear").hidden = chosen === null;
   byId("clear").textContent = page.startsCollapsed ? "Show all direct dependencies" : "Clear";
@@ -314,18 +357,47 @@ function title(item) {
 
 /// The panel's answer in a sentence, for a screen reader.
 function spokenAnswer(item) {
+  if (view === "remove") {
+    const blockers = item.blockers.map((index) => packages[index].name).join(", ");
+    return [`${item.name}.`, blockers ? `Must stop using it first: ${blockers}.` : "", item.removal].join(" ");
+  }
   const users = item.usedBy.map((index) => packages[index].name).join(", ");
   return [`${item.name}.`, ...item.why, item.usedBy.length > 1 ? `Used directly by ${users}.` : ""].join(" ");
 }
 
 function drawDetails() {
+  const removes = view === "remove";
   if (chosen === null) {
-    byId("details").replaceChildren(element("h2", { textContent: "Why is it here?" }),
-      element("p", { textContent: "Choose a package to see what brings it in, who uses it directly, and what it uses." }));
+    byId("details").replaceChildren(element("h2", { textContent: removes ? "What if I remove it?" : "Why is it here?" }),
+      element("p", { textContent: removes ? "Choose a package to see what must stop using it first, and what goes away with it."
+        : "Choose a package to see what brings it in, who uses it directly, and what it uses." }));
     return;
   }
   const item = packages[chosen];
+  if (removes) {
+    byId("details").replaceChildren(...title(item), ...chips("Must stop using it first", item.blockers),
+      ...sentences([item.removal]), ...chips("Goes away too", item.goesToo));
+    return;
+  }
   byId("details").replaceChildren(...title(item), ...sentences(item.why), ...chips("Used directly by", item.usedBy), ...chips("Uses", item.uses));
+}
+
+// MARK: Brings in
+
+function drawWeights() {
+  const most = page.bringsIn[0]?.count;
+  const bars = page.bringsIn.map(({ package: index, count }) => {
+    const bar = element("i");
+    bar.style.width = `${count / most * 100}%`;
+    return element("li", {}, element("button", {
+      type: "button", "aria-label": `${packages[index].name}, ${count}`, onclick: () => { show("remove"); choose(index); },
+    }, element("span", { textContent: packages[index].name }), element("span", { className: "bar" }, bar, `${count}`)));
+  });
+  byId("weights").replaceChildren(
+    element("h2", { textContent: most ? "Heaviest direct dependencies, by packages only they bring in" : "No direct dependency brings in packages on its own" }),
+    element("p", { className: "quiet", textContent: most
+      ? "Choose one to see which packages go away with it. The direct dependencies that aren't here bring in none on their own." : "" }),
+    element("ul", { className: "bars" }, ...bars));
 }
 
 // MARK: Search
@@ -345,6 +417,7 @@ byId("search").addEventListener("input", () => {
     type: "button", onclick: () => {
       byId("search").value = "";
       closeResults();
+      if (view === "weights") show("why");
       choose(index === 0 ? null : index);
       boxes.get(cursor)?.element.focus({ preventScroll: true });
     },
@@ -382,6 +455,15 @@ function draw() {
   drawDetails();
 }
 
+function show(name) {
+  view = name;
+  const isGraph = name === "why" || name === "remove";
+  byId("graph").hidden = byId("details").hidden = !isGraph;
+  byId("weights").hidden = name !== "weights";
+  for (const button of byId("views").children) button.setAttribute("aria-pressed", button.value === name);
+  if (isGraph) draw();
+}
+
 function choose(index) {
   chosen = index;
   if (index !== null) cursor = index;
@@ -402,10 +484,14 @@ byId("clear").addEventListener("click", () => {
   choose(null);
   boxes.get(cursor).element.focus({ preventScroll: true });
 });
-window.addEventListener("resize", drawGraph);
+window.addEventListener("resize", () => {
+  if (!byId("graph").hidden) drawGraph();
+});
 
 byId("summary").textContent = page.summary;
-draw();
+byId("views").append(...views.map(([value, textContent]) => element("button", { type: "button", value, textContent, onclick: () => show(value) })));
+drawWeights();
+show("why");
 </script>
 </body>
 </html>
