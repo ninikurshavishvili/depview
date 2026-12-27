@@ -145,7 +145,46 @@ Commits follow each project's own guidelines. Typical: *Add Package.swift*,
 *Add SwiftPM build to CI*, *Document Swift Package Manager installation*.
 Track each PR in `docs/survey/contributions.md`.
 
-**Total: about 55 commits in depview across 7 pull requests**, plus upstream
+### M8 — Migration order (branch `feat/migrate-order`) · ~8 commits
+
+1. Find the pods each Ready pod waits for
+2. Count only pods that can move now
+3. Show waiting pods in text, Markdown and JSON
+4. Cover more Firebase subspecs in the mapping table
+5. Group the pods that must move together
+6. Add --plan to depview migrate
+7. Explain waiting pods and --plan in the README
+8. Update stories and CHANGELOG for M8
+
+### M9 — Progress (branch `feat/load-progress`) · ~6 commits
+
+1. Report what swift prints while it runs
+2. Add LoadProgress for slow loads
+3. Show progress when reading a project
+4. Keep SwiftPM's files out of the project folder
+5. Explain the first run in the README
+6. Update stories and CHANGELOG for M9
+
+### M10 — Interactive page (branch `feat/open-page`) · ~9 commits
+
+1. List the packages that come only through one dependency
+2. Add PageModel with the answers the page shows
+3. Add HTMLRenderer and the page's graph view
+4. Add search, and start large graphs collapsed
+5. Add the remove and brings-in views
+6. Add the migration view
+7. Add depview open
+8. Document depview open in the README
+9. Update stories and CHANGELOG for M10
+
+### M11 — Release v1.5.0 (branch `release/v1.5.0`) · ~4 commits
+
+1. Show waiting pods on the page
+2. Record the migrate and page images
+3. Release 1.5.0: version, CHANGELOG
+4. *(tag, GitHub release and Homebrew formula after merge)*
+
+**M0–M7: about 55 commits in depview across 7 pull requests**, plus upstream
 work. At one milestone per working day, that is roughly two weeks.
 
 ## 6. Reviewing an automated PR

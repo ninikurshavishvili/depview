@@ -4,6 +4,18 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
+### Migration order (M8)
+
+Nothing yet.
+
+### Progress (M9)
+
+Nothing yet.
+
+### Interactive page (M10)
+
+Nothing yet.
+
 ## 1.4.0 (2026-12-24)
 
 ### Added
