@@ -11,12 +11,12 @@
 <style>
 :root {
   color-scheme: light dark;
-  --back: #f6f6f4; --card: #ffffff; --ink: #1c1c1e; --quiet: #5e5e63; --line: #d3d3d0; --edge: #b9b9b6;
+  --back: #f6f6f4; --card: #ffffff; --ink: #1c1c1e; --quiet: #5e5e63; --line: #d3d3d0; --edge: #979793;
   --local: #a3139a; --release: #0b6a86; --unreleased: #855600; --gone: #b3261e; --good: #1d7434;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --back: #161618; --card: #232326; --ink: #f3f3f1; --quiet: #a9a9ae; --line: #414146; --edge: #55555b;
+    --back: #161618; --card: #232326; --ink: #f3f3f1; --quiet: #a9a9ae; --line: #414146; --edge: #6c6c74;
     --local: #f093e8; --release: #74cfe6; --unreleased: #e9c25c; --gone: #ff8f85; --good: #7ed492;
   }
 }
@@ -40,6 +40,7 @@ header > :first-child { flex: 1 1 300px; min-width: 0; }
 
 #find { position: relative; flex: 0 1 290px; }
 #search { width: 100%; padding: 6px 11px; background: var(--card); border: 1px solid var(--quiet); border-radius: 7px; }
+#search::placeholder { color: var(--quiet); opacity: 1; }
 #results {
   position: absolute; z-index: 2; top: calc(100% + 5px); left: 0; right: 0; max-height: 340px; overflow: auto; padding: 5px;
   background: var(--card); border: 1px solid var(--quiet); border-radius: 7px; box-shadow: 0 6px 22px rgb(0 0 0 / .22);
@@ -62,6 +63,7 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 #stage { position: relative; }
 #stage svg { position: absolute; inset: 0; pointer-events: none; fill: none; stroke: var(--edge); }
 #stage svg .path { stroke: var(--ink); stroke-width: 2.5; }
+#stage svg.dense .path { stroke-width: 1.2; }
 .box {
   position: absolute; scroll-margin: 20px; width: 196px; height: 44px; padding: 3px 9px 3px 10px; text-align: left;
   background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--quiet); border-radius: 7px;
@@ -197,13 +199,39 @@ function layOut(shown) {
   const tallest = Math.max(...[...columns.values()].map((column) => column.length)) * step - down;
   // Short graphs sit around the middle; in one that scrolls, everything starts at the top.
   const centered = tallest + 2 * margin <= byId("canvas").clientHeight;
-  const places = new Map();
+  const places = new Map(), stacks = [];
   [...columns.keys()].sort((a, b) => a - b).forEach((key, column) => {
     const inColumn = columns.get(key).sort((a, b) => packages[a].row - packages[b].row);
     const top = margin + (centered ? (tallest - (inColumn.length * step - down)) / 2 : 0);
     inColumn.forEach((index, row) => places.set(index, { column, x: margin + column * (width + across), y: top + row * step }));
   });
-  return { places, width: columns.size * (width + across) - across + 2 * margin, height: tallest + 2 * margin };
+  return { places, stacks, width: columns.size * (width + across) - across + 2 * margin, height: tallest + 2 * margin };
+}
+
+/// A line between two boxes. In the columns it crosses, it goes through the gap between two
+/// boxes: behind one, it would look like that package is on the way. Below the last box there's
+/// room for a line of its own, unless there are too many to tell apart; then they share one.
+function route(from, to, stacks, isDense) {
+  let x = from.x + width, y = from.y + height / 2;
+  const endY = to.y + height / 2, step = height + down;
+  let path = `M${x} ${y}`;
+  const curve = (toX, toY) => {
+    const bend = Math.max(across / 2, Math.abs(toX - x) / 2);
+    path += `C${x + bend} ${y} ${toX - bend} ${toY} ${toX} ${toY}`;
+    [x, y] = [toX, toY];
+  };
+  for (let column = from.column + 1; column < to.column; column += 1) {
+    const { top, count } = stacks[column];
+    const straight = y + (endY - y) / (to.column - column + 1);
+    const gap = Math.min(count, Math.max(0, Math.round((straight - top + down / 2) / step)));
+    const left = margin + column * (width + across);
+    const lane = top - down / 2 + gap * step;
+    curve(left, gap < count || isDense ? lane : Math.max(straight, lane));
+    x = left + width;
+    path += `H${x}`;
+  }
+  curve(to.x, endY);
+  return path;
 }
 
 /// How each box looks for the chosen package: its class, and the words that say the same.
@@ -213,6 +241,7 @@ function look(index) {
   const item = packages[chosen];
   if (view === "remove") {
     if (index === chosen) return { style: "chosen", words: "removed" };
+    stacks.push({ top, count: inColumn.length });
     if (item.goesToo.includes(index)) return { style: "goes", words: "goes away too" };
     if (item.blockers.includes(index)) return { style: "blocks", words: "must stop using it first" };
     return { style: "aside" };
@@ -251,13 +280,14 @@ function drawGraph() {
       const to = boxes.get(child);
       if (!to) continue;
       const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      const x1 = from.x + width, y1 = from.y + height / 2, x2 = to.x, y2 = to.y + height / 2;
-      const bend = Math.max(across / 2, Math.abs(x2 - x1) / 2);
-      line.setAttribute("d", `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
+      line.setAttribute("d", route(from, to, layout.stacks, isDense));
       const highlighted = isStrong(index, child);
       if (highlighted) line.setAttribute("class", "path");
       (highlighted ? strong : lines).push(line);
     }
+  const count = isList ? 0 : [...boxes.keys()].reduce((sum, index) => sum + packages[index].uses.filter((child) => boxes.has(child)).length, 0);
+  const isDense = count > 150;
+  svg.classList.toggle("dense", isDense);
   }
   svg.append(...lines, ...strong);
 
