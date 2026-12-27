@@ -19,11 +19,16 @@ public struct MigrationRenderer: Sendable {
         self.verbose = verbose
     }
 
-    /// "MyApp: 9 of 14 pods can move to Swift Package Manager now." (D-01)
-    public static func summary(_ report: MigrationReport, name: String? = nil) -> String {
+    /// "MyApp: 9 of 14 pods can move to Swift Package Manager now. 2 more wait for LegacyKit." (D-01)
+    public static func summary(_ report: MigrationReport) -> String {
+        [canMove(report), waiting(report)].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// "MyApp: 9 of 14 pods can move to Swift Package Manager now."
+    private static func canMove(_ report: MigrationReport, name: String? = nil) -> String {
         let project = name ?? report.project
         let count = report.items.count
-        switch (count, report.readyCount) {
+        switch (count, report.canMoveNowCount) {
         case (0, _): return "\(project) has no pods."
         case (1, 1): return "\(project): its only pod can move to Swift Package Manager."
         case let (count, ready) where ready == count:
@@ -33,8 +38,25 @@ public struct MigrationRenderer: Sendable {
         }
     }
 
+    /// "2 more wait for LegacyKit.", or nil when no pod waits. Several blockers are too many
+    /// for one line, and each pod names its own (US-10/AC5).
+    private static func waiting(_ report: MigrationReport) -> String? {
+        let waiting = report.waiting
+        guard !waiting.isEmpty else { return nil }
+        let blockers = Set(waiting.flatMap(\.waitsFor))
+        return "\(waiting.count) more \(waiting.count == 1 ? "waits" : "wait") for "
+            + (blockers.count == 1 ? blockers.first ?? "" : "other pods") + "."
+    }
+
+    /// The summary on one line, or when it doesn't fit, with the waiting pods on a second one (D-11).
+    private func summaryLines(_ report: MigrationReport) -> [String] {
+        let canMove = Self.canMove(report, name: style.bold(report.project))
+        guard let waiting = Self.waiting(report) else { return [canMove] }
+        return Self.summary(report).count <= width ? [canMove + " " + waiting] : [canMove, waiting]
+    }
+
     public func text(_ report: MigrationReport) -> String {
-        var lines = [Self.summary(report, name: style.bold(report.project))]
+        var lines = summaryLines(report)
         guard !report.items.isEmpty else { return lines[0] }
         lines.append("")
 

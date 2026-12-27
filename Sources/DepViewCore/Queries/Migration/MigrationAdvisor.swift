@@ -31,8 +31,14 @@ public struct MigrationReport: Equatable, Sendable {
     /// Sorted by status, worst first, then by pod name.
     public let items: [MigrationItem]
 
-    /// How many pods are Ready.
+    /// How many pods are Ready, the ones that wait for other pods included.
     public var readyCount: Int { items.filter { $0.status == .ready }.count }
+
+    /// How many pods can move now: Ready, and no pod that stays in CocoaPods needs them (D-16).
+    public var canMoveNowCount: Int { items.filter(\.canMoveNow).count }
+
+    /// The Ready pods that wait for other pods.
+    public var waiting: [MigrationItem] { items.filter { !$0.waitsFor.isEmpty } }
 
     /// Throws when a pod has one of `statuses`, for `--fail-on` (US-07).
     public func check(noPodIs statuses: [MigrationStatus]) throws {

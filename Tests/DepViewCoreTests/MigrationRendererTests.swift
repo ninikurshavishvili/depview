@@ -134,6 +134,35 @@ struct MigrationRendererTests {
         #expect(MigrationRenderer.summary(report(items)) == summary)
     }
 
+    /// `ready` pods that can move now, `blockers` that aren't Ready, and pods that wait for some of them.
+    private func waitingReport(project: String = "MyApp", ready: Int, blockers: [String],
+                               waiting: [(String, [String])]) -> MigrationReport {
+        let free = (0..<ready).map { "Free\($0)" }
+        var items = report(blockers.map { ($0, .noSwiftPM) } + waiting.map { ($0.0, .ready) } + free.map { ($0, .ready) }).items
+        for (index, pod) in waiting.enumerated() { items[blockers.count + index].waitsFor = pod.1 }
+        return MigrationReport(project: project, items: items)
+    }
+
+    // US-10/AC5: waiting pods aren't counted, and the summary says what they wait for.
+    @Test func summariesWithWaitingPods() {
+        #expect(MigrationRenderer.summary(waitingReport(ready: 10, blockers: ["OneDriveSDK", "B", "C", "D"], waiting: [("Base32", ["OneDriveSDK"])]))
+                == "MyApp: 10 of 15 pods can move to Swift Package Manager now. 1 more waits for OneDriveSDK.")
+        #expect(MigrationRenderer.summary(waitingReport(ready: 1, blockers: ["A"], waiting: [("B", ["A"]), ("C", ["A"])]))
+                == "MyApp: 1 of 4 pods can move to Swift Package Manager now. 2 more wait for A.")
+        #expect(MigrationRenderer.summary(waitingReport(ready: 0, blockers: ["A", "B"], waiting: [("C", ["A"]), ("D", ["B"])]))
+                == "MyApp: 0 of 4 pods can move to Swift Package Manager now. 2 more wait for other pods.")
+        #expect(MigrationRenderer.summary(waitingReport(ready: 0, blockers: ["A", "B"], waiting: [("C", ["A", "B"])]))
+                == "MyApp: 0 of 3 pods can move to Swift Package Manager now. 1 more waits for other pods.")
+    }
+
+    // D-11: the text puts the second sentence on its own line when both don't fit in 80 columns.
+    @Test func aLongSummaryTakesTwoLines() {
+        let long = MigrationRenderer().text(waitingReport(project: "ProteGO-Safe", ready: 12, blockers: ["Firebase"], waiting: [("Core", ["Firebase"])]))
+        #expect(long.hasPrefix("ProteGO-Safe: 12 of 14 pods can move to Swift Package Manager now.\n1 more waits for Firebase.\n\n"))
+        let short = MigrationRenderer().text(waitingReport(project: "App", ready: 1, blockers: ["A"], waiting: [("B", ["A"])]))
+        #expect(short.hasPrefix("App: 1 of 3 pods can move to Swift Package Manager now. 1 more waits for A.\n\n"))
+    }
+
     // US-05/AC5.
     @Test func onlyReadyPodsPrintTheSummaryAndTheirLines() {
         #expect(MigrationRenderer().text(report([("Alamofire", .ready), ("Kingfisher", .ready)])) == """
