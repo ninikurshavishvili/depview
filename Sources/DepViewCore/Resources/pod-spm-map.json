@@ -58,6 +58,34 @@
       "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
     },
     {
+      "pod": "Firebase/AnalyticsWithoutAdIdSupport",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAnalyticsWithoutAdIdSupport"
+      ],
+      "minVersion": "7.11.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.11.0/Package.swift",
+      "notes": "Firebase 12.0.0 removes this product."
+    },
+    {
+      "pod": "Firebase/AppCheck",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAppCheck"
+      ],
+      "minVersion": "8.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/8.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/AppDistribution",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseAppDistribution-Beta"
+      ],
+      "minVersion": "7.3.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.3.0/Package.swift"
+    },
+    {
       "pod": "Firebase/Auth",
       "packageURL": "https://github.com/firebase/firebase-ios-sdk",
       "products": [
@@ -86,10 +114,56 @@
       "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
     },
     {
+      "pod": "Firebase/Database",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseDatabase"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/DynamicLinks",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseDynamicLinks"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift",
+      "notes": "Firebase 12.0.0 removes this product."
+    },
+    {
       "pod": "Firebase/Firestore",
       "packageURL": "https://github.com/firebase/firebase-ios-sdk",
       "products": [
         "FirebaseFirestore"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Functions",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseFunctions"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/InAppMessaging",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseInAppMessaging-Beta"
+      ],
+      "minVersion": "7.0.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/Installations",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseInstallations"
       ],
       "minVersion": "7.0.0",
       "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
@@ -102,6 +176,25 @@
       ],
       "minVersion": "7.0.0",
       "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.0.0/Package.swift"
+    },
+    {
+      "pod": "Firebase/MLModelDownloader",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebaseMLModelDownloader"
+      ],
+      "minVersion": "7.7.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/7.7.0/Package.swift",
+      "notes": "Firebase 13.0.0 removes this product."
+    },
+    {
+      "pod": "Firebase/Performance",
+      "packageURL": "https://github.com/firebase/firebase-ios-sdk",
+      "products": [
+        "FirebasePerformance"
+      ],
+      "minVersion": "8.6.0",
+      "sourceLink": "https://github.com/firebase/firebase-ios-sdk/blob/8.6.0/Package.swift"
     },
     {
       "pod": "Firebase/RemoteConfig",
