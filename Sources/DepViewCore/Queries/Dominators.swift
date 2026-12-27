@@ -9,6 +9,8 @@ struct Dominators {
     /// a package the root uses directly, or reaches by several unrelated paths.
     private var immediate: [String: String] = [:]
     private var onlyThroughCount: [String: Int] = [:]
+    /// The other way round: the packages each one is the nearest for.
+    private var dominated: [String: [String]] = [:]
 
     init(_ graph: DependencyGraph) {
         rootID = graph.rootID
@@ -57,6 +59,7 @@ struct Dominators {
             size[id] = 1 + dominated[id, default: []].reduce(0) { $0 + size[$1, default: 1] }
         }
         onlyThroughCount = size.mapValues { $0 - 1 }
+        self.dominated = dominated
     }
 
     /// The packages every path to `id` goes through, nearest the root first,
@@ -74,5 +77,17 @@ struct Dominators {
     /// How many packages are there only because of `id`.
     func onlyThrough(_ id: String) -> Int {
         onlyThroughCount[id, default: 0]
+    }
+
+    /// The packages that are there only because of `id`, sorted by id: the ones
+    /// `onlyThrough` counts, and the ones that go away when `id` does.
+    func packagesOnlyThrough(_ id: String) -> [String] {
+        var found: [String] = []
+        var queue = dominated[id, default: []]
+        while let next = queue.popLast() {
+            found.append(next)
+            queue += dominated[next, default: []]
+        }
+        return found.sorted()
     }
 }

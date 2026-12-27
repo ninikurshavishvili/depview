@@ -45,4 +45,28 @@ struct DominatorsTests {
         #expect(dominators.through("nope") == [])
         #expect(dominators.onlyThrough("nope") == 0)
     }
+
+    // US-14/AC1: the packages behind the count.
+    @Test func listsPackagesOnlyThroughEach() {
+        let dominators = Dominators(diamond)
+        #expect(dominators.packagesOnlyThrough("c") == ["d"])
+        #expect(dominators.packagesOnlyThrough("a") == [])
+        #expect(dominators.packagesOnlyThrough("app") == ["a", "b", "c", "d"])
+        #expect(dominators.packagesOnlyThrough("nope") == [])
+    }
+
+    @Test func theListMatchesTheCountForEveryPackage() throws {
+        let graph = try SPMLoader.parse(fixture("spm-medium"))
+        let dominators = Dominators(graph)
+        for id in graph.nodes.keys {
+            #expect(dominators.packagesOnlyThrough(id).count == dominators.onlyThrough(id), "\(id)")
+        }
+        #expect(dominators.packagesOnlyThrough("swift-dependencies")
+                == ["combine-schedulers", "swift-clocks", "swift-concurrency-extras", "swift-issue-reporting"])
+    }
+
+    @Test func aCycleListsEachPackageOnce() {
+        let dominators = Dominators(makeGraph(root: "a", edges: ["a": ["b"], "b": ["c"], "c": ["b", "d"], "d": []]))
+        #expect(dominators.packagesOnlyThrough("b") == ["c", "d"])
+    }
 }
