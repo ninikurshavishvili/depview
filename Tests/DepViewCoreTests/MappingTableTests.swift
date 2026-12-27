@@ -119,6 +119,11 @@ struct MappingTableTests {
         ("RxCocoa", "https://github.com/ReactiveX/RxSwift", ["RxCocoa"]),
         ("PromisesObjC", "https://github.com/google/promises", ["FBLPromises"]),
         ("Firebase/Crashlytics", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseCrashlytics"]),
+        // The subspecs whose product has another name, or came after 7.0.0 (T-37).
+        ("Firebase/Functions", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseFunctions"]),
+        ("Firebase/Performance", "https://github.com/firebase/firebase-ios-sdk", ["FirebasePerformance"]),
+        ("Firebase/InAppMessaging", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseInAppMessaging-Beta"]),
+        ("Firebase/AppDistribution", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseAppDistribution-Beta"]),
         // Core is Firebase's default subspec, and it brings in FirebaseAnalytics.
         ("Firebase", "https://github.com/firebase/firebase-ios-sdk", ["FirebaseAnalytics"]),
     ])
@@ -126,6 +131,14 @@ struct MappingTableTests {
         let entry = try #require(try MappingTable.bundled().entry(for: pod))
         #expect(entry.packageURL == url)
         #expect(entry.products == products)
+    }
+
+    // ABTesting and MLVision have no product, and CoreOnly has one only from 12.0.0, so they stay
+    // out of the list, and Unknown.
+    @Test(arguments: ["Firebase/ABTesting", "Firebase/CoreOnly", "Firebase/MLVision"])
+    func firebaseSubspecsWithoutAProductArentListed(pod: String) throws {
+        let entry = try MappingTable.bundled().entry(for: pod)
+        #expect(entry == nil)
     }
 
     private static func bundledPodsInFileOrder() throws -> [String] {
