@@ -17,10 +17,11 @@ struct ProjectOptions: ParsableArguments {
     func loadGraph() throws -> DependencyGraph {
         switch try ProjectDetector.detect(URL(fileURLWithPath: path)) {
         case .swiftPackage(let folder):
-            return try SPMLoader().load(from: folder)
+            return try SPMLoader(progress: .onStandardError()).load(from: folder)
         case .xcode(let project):
             var loader = XcodeLoader(derivedData: derivedData.map { URL(fileURLWithPath: $0) })
             loader.keepsSubspecs = subspecs
+            loader.progress = .onStandardError()
             let (graph, warnings) = try loader.loadWithWarnings(from: project)
             for warning in warnings {
                 FileHandle.standardError.write(Data("Warning: \(warning)\n".utf8))
@@ -29,6 +30,21 @@ struct ProjectOptions: ParsableArguments {
         case .cocoaPods(let lockFile):
             return try PodsLoader(keepsSubspecs: subspecs).load(from: lockFile)
         }
+    }
+}
+
+extension LoadProgress {
+    /// Progress on stderr, so stdout holds only the answer.
+    fileprivate static func onStandardError() -> LoadProgress {
+        // Commands that have --no-color read it in ColorOptions; ProjectOptions can't see it there.
+        let style = Style.automatic(noColor: CommandLine.arguments.contains("--no-color"),
+                                    isTerminal: isatty(STDERR_FILENO) == 1,
+                                    environment: ProcessInfo.processInfo.environment)
+        return LoadProgress(style: style, width: {
+            var size = winsize()
+            guard ioctl(STDERR_FILENO, TIOCGWINSZ, &size) == 0, size.ws_col > 0 else { return 80 }
+            return Int(size.ws_col)
+        }, write: { FileHandle.standardError.write(Data($0.utf8)) })
     }
 }
 

@@ -2,6 +2,16 @@ import Foundation
 import Testing
 @testable import DepViewCore
 
+/// FakeManifests that calls `onRead` for each manifest, to move a test's clock.
+private struct SlowManifests: ManifestReader {
+    let onRead: @Sendable () -> Void
+
+    func manifest(ofPackageAt folder: URL) throws -> Manifest {
+        onRead()
+        return try FakeManifests().manifest(ofPackageAt: folder)
+    }
+}
+
 struct XcodeLoaderTests {
     private func makeLoader(_ demo: DemoProject, manifests: FakeManifests = FakeManifests()) -> XcodeLoader {
         var loader = XcodeLoader()
@@ -16,6 +26,22 @@ struct XcodeLoaderTests {
         let (graph, warnings) = try makeLoader(demo).loadWithWarnings(from: demo.project)
         #expect(warnings.isEmpty)
         try expectSnapshot(TreeRenderer().render(graph), named: "xcode-demo.tree.txt")
+    }
+
+    // Nothing gets downloaded for an Xcode project, so the line says "reading".
+    @Test func saysItsReadingManifestsWhenThatIsSlow() throws {
+        let demo = try DemoProject()
+        defer { demo.remove() }
+        let time = Locked<TimeInterval>(0)
+        let printed = Locked<[String]>([])
+        let progress = LoadProgress(style: .plain, clock: { time.withLock { $0 } },
+                                    write: { text in printed.withLock { $0.append(text) } })
+        var loader = makeLoader(demo)
+        loader.manifestReader = SlowManifests { time.withLock { $0 += 1 }; progress.update() }
+        loader.progress = progress
+        let graph = try loader.load(from: demo.project)
+        #expect(graph.nodes.count == 9)
+        #expect(printed.withLock { $0 } == ["Swift is reading the packages Demo uses.\n"])
     }
 
     @Test func leavesOutPackagesXcodeNeverDownloaded() throws {
