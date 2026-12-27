@@ -229,7 +229,8 @@ public struct MigrationRenderer: Sendable {
 
     /// `text` split into lines of at most `width` columns, at spaces: the first after
     /// `first`, the others after `rest`. `firstWidth` is how many columns `first` takes,
-    /// when escape codes make it longer than it looks.
+    /// when escape codes make it longer than it looks. A word too long for the column, like a
+    /// repository's address, starts further left on a line of its own, so it stays whole.
     private func wrap(_ text: String, first: String, rest: String, firstWidth: Int? = nil) -> [String] {
         // Too little room to wrap usefully: keep it on one line.
         guard width - rest.count >= 30 else { return [first + text] }
@@ -238,6 +239,15 @@ public struct MigrationRenderer: Sendable {
         var prefix = first
         var used = firstWidth ?? first.count
         for word in text.split(separator: " ", omittingEmptySubsequences: true) {
+            if word.count > width - rest.count {
+                let before = prefix + line
+                if !before.allSatisfy({ $0 == " " }) { lines.append(before.trimmingTrailingSpaces()) }
+                lines.append(String(repeating: " ", count: max(2, width - word.count)) + word)
+                prefix = rest
+                used = rest.count
+                line = ""
+                continue
+            }
             if !line.isEmpty, used + line.count + 1 + word.count > width {
                 lines.append(prefix + line)
                 prefix = rest
@@ -246,7 +256,13 @@ public struct MigrationRenderer: Sendable {
             }
             line += (line.isEmpty ? "" : " ") + word
         }
-        lines.append(prefix + line)
+        if !line.isEmpty || lines.isEmpty { lines.append(prefix + line) }
         return lines
+    }
+}
+
+private extension String {
+    func trimmingTrailingSpaces() -> String {
+        String(self[..<(lastIndex { $0 != " " }.map(index(after:)) ?? startIndex)])
     }
 }

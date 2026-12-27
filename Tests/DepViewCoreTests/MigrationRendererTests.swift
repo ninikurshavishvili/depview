@@ -47,6 +47,24 @@ struct MigrationRendererTests {
         }
     }
 
+    // D-11: an address too long for the column stays whole, on a line that starts further left.
+    @Test func longAddressesFitIn80Columns() {
+        let url = "code.videolan.org/fkuehne/azure-activedirectory-library-for-objc"
+        let item = MigrationItem(pod: "GoogleAPIClientForREST", version: "4.2.0", status: .unknown,
+                                 reason: "\(url), several products", packageURL: nil, products: [],
+                                 nextStep: "Look for a Package.swift in \(url).")
+        #expect(MigrationRenderer().text(MigrationReport(project: "MyApp", items: [item])) == """
+            MyApp: 0 of 1 pod can move to Swift Package Manager now.
+
+            ? Unknown (1)
+              GoogleAPIClientForREST 4.2.0
+                           \(url),
+                                            several products
+                                            → Look for a Package.swift in
+                           \(url).
+            """)
+    }
+
     // US-05/AC7: a long name gets a line of its own, so it doesn't push everyone's details right.
     @Test func longNamesGetALineOfTheirOwn() {
         let text = MigrationRenderer().text(report([("AlignedCollectionViewFlowLayout", .local), ("Short", .local),
