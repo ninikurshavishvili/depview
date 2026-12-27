@@ -1,0 +1,221 @@
+{
+  "bringsIn" : [
+    {
+      "count" : 4,
+      "package" : 4
+    }
+  ],
+  "packages" : [
+    {
+      "above" : [
+
+      ],
+      "blockers" : [
+
+      ],
+      "column" : 0,
+      "detail" : "",
+      "goesToo" : [
+
+      ],
+      "kind" : "project",
+      "name" : "Medium",
+      "removal" : [
+
+      ],
+      "row" : 0,
+      "usedBy" : [
+
+      ],
+      "uses" : [
+        4
+      ],
+      "why" : [
+
+      ]
+    },
+    {
+      "above" : [
+        0,
+        4
+      ],
+      "blockers" : [
+        4
+      ],
+      "column" : 2,
+      "detail" : "1.2.2",
+      "goesToo" : [
+
+      ],
+      "kind" : "release",
+      "license" : "license unknown",
+      "link" : "https://github.com/pointfreeco/combine-schedulers",
+      "name" : "combine-schedulers",
+      "removal" : [
+        "swift-dependencies must stop using it first.",
+        "Then only combine-schedulers goes away."
+      ],
+      "row" : 0,
+      "usedBy" : [
+        4
+      ],
+      "uses" : [
+        3,
+        5
+      ],
+      "why" : [
+        "Only swift-dependencies uses it directly, so that's where to remove combine-schedulers."
+      ]
+    },
+    {
+      "above" : [
+        0,
+        4
+      ],
+      "blockers" : [
+        4
+      ],
+      "column" : 2,
+      "detail" : "1.1.1",
+      "goesToo" : [
+
+      ],
+      "kind" : "release",
+      "license" : "license unknown",
+      "link" : "https://github.com/pointfreeco/swift-clocks",
+      "name" : "swift-clocks",
+      "removal" : [
+        "swift-dependencies must stop using it first.",
+        "Then only swift-clocks goes away."
+      ],
+      "row" : 1,
+      "usedBy" : [
+        4
+      ],
+      "uses" : [
+        3,
+        5
+      ],
+      "why" : [
+        "Only swift-dependencies uses it directly, so that's where to remove swift-clocks."
+      ]
+    },
+    {
+      "above" : [
+        0,
+        1,
+        2,
+        4
+      ],
+      "blockers" : [
+        1,
+        2,
+        4
+      ],
+      "column" : 3,
+      "detail" : "1.4.3",
+      "goesToo" : [
+
+      ],
+      "kind" : "release",
+      "license" : "license unknown",
+      "link" : "https://github.com/pointfreeco/swift-concurrency-extras",
+      "name" : "swift-concurrency-extras",
+      "removal" : [
+        "combine-schedulers, swift-clocks and swift-dependencies must stop using it first.",
+        "Then only swift-concurrency-extras goes away."
+      ],
+      "row" : 0,
+      "usedBy" : [
+        1,
+        2,
+        4
+      ],
+      "uses" : [
+
+      ],
+      "why" : [
+        "Every path to it goes through swift-dependencies.",
+        "Used directly by swift-dependencies, combine-schedulers and swift-clocks."
+      ]
+    },
+    {
+      "above" : [
+        0
+      ],
+      "blockers" : [
+
+      ],
+      "column" : 1,
+      "detail" : "1.17.2",
+      "goesToo" : [
+        1,
+        2,
+        3,
+        5
+      ],
+      "kind" : "release",
+      "license" : "license unknown",
+      "link" : "https://github.com/pointfreeco/swift-dependencies",
+      "name" : "swift-dependencies",
+      "removal" : [
+        "Remove it from Medium, and 4 packages go away with it."
+      ],
+      "row" : 0,
+      "usedBy" : [
+        0
+      ],
+      "uses" : [
+        1,
+        2,
+        3,
+        5
+      ],
+      "why" : [
+        "Medium uses it directly."
+      ]
+    },
+    {
+      "above" : [
+        0,
+        1,
+        2,
+        4
+      ],
+      "blockers" : [
+        1,
+        2,
+        4
+      ],
+      "column" : 3,
+      "detail" : "2.1.2",
+      "goesToo" : [
+
+      ],
+      "kind" : "release",
+      "license" : "license unknown",
+      "link" : "https://github.com/pointfreeco/swift-issue-reporting",
+      "name" : "swift-issue-reporting",
+      "removal" : [
+        "combine-schedulers, swift-clocks and swift-dependencies must stop using it first.",
+        "Then only swift-issue-reporting goes away."
+      ],
+      "row" : 1,
+      "usedBy" : [
+        1,
+        2,
+        4
+      ],
+      "uses" : [
+
+      ],
+      "why" : [
+        "Every path to it goes through swift-dependencies.",
+        "Used directly by swift-dependencies, combine-schedulers and swift-clocks."
+      ]
+    }
+  ],
+  "project" : "Medium",
+  "startsCollapsed" : false,
+  "summary" : "5 packages · 1 direct · 3 levels"
+}
