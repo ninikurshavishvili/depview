@@ -201,7 +201,7 @@ public struct XcodeLoader: GraphLoader {
 }
 
 /// A value that several threads update, one at a time.
-private final class Locked<Value>: @unchecked Sendable {
+final class Locked<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Value
 
