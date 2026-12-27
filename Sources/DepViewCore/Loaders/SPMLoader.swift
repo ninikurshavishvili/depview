@@ -26,7 +26,7 @@ public struct SPMLoader: GraphLoader {
         }
         arguments += ["show-dependencies", "--format", "json"]
 
-        return try progress.during(.downloading(project: folder.standardizedFileURL.lastPathComponent)) {
+        return try progress.whileReading(folder.standardizedFileURL.lastPathComponent) {
             // Two depviews at once would take each other's Package.resolved for the project's own.
             let turn = FolderLock(in: place)
             defer { turn?.unlock() }

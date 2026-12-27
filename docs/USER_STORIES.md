@@ -308,9 +308,9 @@ for three minutes while SwiftPM downloaded packages, and left a `.build` folder.
 | AC | Given | When | Then |
 | --- | --- | --- | --- |
 | AC1 | `swift` is done within two seconds | Any command | Nothing extra is printed |
-| AC2 | `swift` takes longer | Any command that reads the project | One dim line on stderr: "Swift is downloading MyApp's packages. The first run can take a few minutes." |
+| AC2 | `swift` takes longer | Any command that reads the project | One dim line on stderr: "Swift is reading MyApp's packages.", or, once SwiftPM downloads one, "Swift is downloading MyApp's packages. The first run can take a few minutes." |
 | AC3 | stderr is a terminal | While waiting | The line also shows the seconds passed and the package being fetched, updates in place, and is cleared before the answer |
-| AC4 | stderr isn't a terminal, or `NO_COLOR` is set | While waiting | The line prints once, without control characters |
+| AC4 | stderr isn't a terminal, or `NO_COLOR` is set | While waiting | The line prints once, without control characters; if a download starts later, its line follows, once |
 | AC5 | Any run | — | stdout is byte-identical to 1.4.0's |
 | AC6 | A Swift package without `.build` | `depview tree` | No `.build` in it afterwards; depview keeps its copy in `~/Library/Caches/depview` and uses it again next time |
 | AC7 | A Swift package that has `.build` | — | depview uses it, so nothing is downloaded again |

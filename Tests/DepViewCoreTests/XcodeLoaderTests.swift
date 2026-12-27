@@ -41,7 +41,7 @@ struct XcodeLoaderTests {
         loader.progress = progress
         let graph = try loader.load(from: demo.project)
         #expect(graph.nodes.count == 9)
-        #expect(printed.withLock { $0 } == ["Swift is reading the packages Demo uses.\n"])
+        #expect(printed.withLock { $0 } == ["Swift is reading Demo's packages.\n"])
     }
 
     @Test func leavesOutPackagesXcodeNeverDownloaded() throws {

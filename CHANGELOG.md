@@ -16,7 +16,7 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ### Progress (M9)
 
-- When `swift` takes longer than two seconds, depview says on stderr what it's waiting for. In a terminal the line shows the seconds and the package on its way, and disappears before the answer. In a pipe, a CI log or with `NO_COLOR` it prints once. stdout is the same as before.
+- When `swift` takes longer than two seconds, depview says on stderr what it's waiting for, and "downloading" only when SwiftPM really downloads. In a terminal the line shows the seconds and the package on its way, and disappears before the answer. In a pipe, a CI log or with `NO_COLOR` it prints once, with a second line if a download starts later. stdout is the same as before.
 - Reading a Swift package leaves its folder as it was. A package without `.build` gets its downloads kept in `~/Library/Caches/depview/packages`, for the next run too; before, depview left a new `.build` in the project. `Package.resolved` is put back as it was, or removed if there was none.
 - Fixed: after Ctrl-C, `swift` went on downloading in the background. Now it stops together with depview.
 
