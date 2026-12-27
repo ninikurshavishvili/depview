@@ -10,7 +10,8 @@ struct Migrate: AsyncParsableCommand {
         discussion: """
             depview reads Podfile.lock and checks each pod against its own list of pods with a Swift \
             package. It looks up the others online, in their podspecs and their GitHub repositories, and \
-            keeps the answers for 24 hours. Only the names of public pods and the addresses of their \
+            keeps the answers for 24 hours. A pod with a Swift package waits when a pod that stays in \
+            CocoaPods still needs it. Only the names of public pods and the addresses of their \
             repositories are sent.
 
             GitHub answers a limited number of requests an hour. Set GITHUB_TOKEN to raise the limit.
@@ -43,6 +44,9 @@ struct Migrate: AsyncParsableCommand {
 
     @Flag var format: Format?
 
+    @Flag(help: "Print the order to move in: the pods that can move now, step by step, then the ones to solve.")
+    var plan = false
+
     @Flag(help: "Also print the next step for pods that are ready.")
     var verbose = false
 
@@ -52,6 +56,12 @@ struct Migrate: AsyncParsableCommand {
         if offline && refresh {
             throw ValidationError("--refresh checks pods online, so it can't be used with --offline.")
         }
+        if plan && format == .json {
+            throw ValidationError("""
+                --plan prints text or Markdown, so it can't be used with --json.
+                Hint: Use --json on its own. It already has waitsFor, what each pod waits for.
+                """)
+        }
     }
 
     func run() async throws {
@@ -60,10 +70,15 @@ struct Migrate: AsyncParsableCommand {
         var advisor = MigrationAdvisor(mapping: try MappingTable.bundled())
         advisor.facts = await facts(for: advisor.podsToCheck(in: pods))
         let report = advisor.advise(pods)
+        let renderer = MigrationRenderer(style: color.style, verbose: verbose)
         switch format {
+        case .markdown where plan:
+            print(MigrationRenderer.markdown(MigrationPlan(report, graph: pods), for: report))
+        case nil where plan:
+            print(renderer.text(MigrationPlan(report, graph: pods), for: report))
         case .markdown: print(MigrationRenderer.markdown(report))
         case .json: print(try MigrationRenderer.json(report))
-        case nil: print(MigrationRenderer(style: color.style, verbose: verbose).text(report))
+        case nil: print(renderer.text(report))
         }
         try report.check(noPodIs: failOn)
     }

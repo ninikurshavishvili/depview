@@ -184,6 +184,38 @@ struct MigrateCommandTests {
         #expect(ready.errors.hasPrefix("Error: 7 pods are Ready: "))
     }
 
+    // US-11/AC6: text, and a checklist with --markdown. The same on two runs.
+    @Test(arguments: [([], "\n✓ Move now (1 step)\n  1. Move together: Alamofire 5.8.1 and Moya 14.0.0\n     They share Alamofire.\n"),
+                      (["--markdown"], "\n- [ ] **Move together: Alamofire 5.8.1 and Moya 14.0.0** They share Alamofire.\n")] as [([String], String)])
+    func printsThePlan(options: [String], expected: String) throws {
+        let folder = try podsProject("migrate-waiting")
+        defer { removePodsProject(folder) }
+        let run = try depview(["migrate", folder.path, "--offline", "--plan"] + options)
+        #expect(run.exitCode == 0)
+        #expect(run.output.contains(expected))
+        #expect(run.errors.isEmpty)
+        let again = try depview(["migrate", folder.path, "--offline", "--plan"] + options)
+        #expect(again.output == run.output)
+    }
+
+    // US-11/AC6: the JSON already has waitsFor.
+    @Test func planAsJSONExitsWith64AndAHint() throws {
+        let run = try depview(["migrate", "--offline", "--plan", "--json"])
+        #expect(run.exitCode == 64)
+        #expect(run.output.isEmpty)
+        #expect(run.errors.contains("\nHint: "))
+        #expect(run.errors.contains("waitsFor"))
+    }
+
+    // --plan prints instead of the report; --fail-on still checks the pods.
+    @Test func planWorksWithFailOn() throws {
+        let folder = try podsProject("migrate-waiting")
+        defer { removePodsProject(folder) }
+        let run = try depview(["migrate", folder.path, "--offline", "--plan", "--fail-on", "unknown"])
+        #expect(run.exitCode == 1)
+        #expect(run.output.contains("Then solve (2)\n  LegacyAnalytics 2.1.0\n    holds back 4 pods\n"))
+    }
+
     @Test func failOnAnUnknownStatusExitsWith64() throws {
         let run = try depview(["migrate", "--offline", "--fail-on", "broken"])
         #expect(run.exitCode == 64)
@@ -208,7 +240,7 @@ struct MigrateCommandTests {
     @Test func helpExplainsTheCommand() throws {
         let run = try depview(["migrate", "--help"])
         #expect(run.exitCode == 0)
-        for text in ["--offline", "--refresh", "--fail-on", "GITHUB_TOKEN", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
+        for text in ["--offline", "--refresh", "--fail-on", "--plan", "GITHUB_TOKEN", "--markdown", "--json", "--verbose", "--no-color", "Podfile.lock"] {
             #expect(run.output.contains(text), "\(text)")
         }
     }
