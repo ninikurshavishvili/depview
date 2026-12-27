@@ -157,3 +157,133 @@ struct SPMLoaderTests {
         }
     }
 }
+
+/// An App package that uses Kit, a git repository in the folder next to it with releases 1.0.0
+/// and 1.1.0 and a main branch. SwiftPM treats Kit like any package it downloads, without the network.
+private struct AppAndKit {
+    let folder: URL
+    var app: URL { folder.appendingPathComponent("App") }
+    var kit: URL { folder.appendingPathComponent("Kit") }
+    var resolvedFile: URL { app.appendingPathComponent("Package.resolved") }
+    var loader: SPMLoader {
+        var loader = SPMLoader()
+        loader.cache = folder.appendingPathComponent("cache")
+        return loader
+    }
+
+    init(requirement: String = #"from: "1.0.0""#) throws {
+        folder = try temporaryFolder().resolvingSymlinksInPath()
+        try write("// Kit", to: "Kit/Sources/Kit/Kit.swift")
+        try write("""
+            // swift-tools-version: 6.0
+            import PackageDescription
+            let package = Package(name: "Kit", products: [.library(name: "Kit", targets: ["Kit"])], targets: [.target(name: "Kit")])
+            """, to: "Kit/Package.swift")
+        try git("init", "--quiet", "--initial-branch=main")
+        for version in ["1.0.0", "1.1.0"] {
+            try git("add", ".")
+            try git("commit", "--quiet", "--allow-empty", "--message", version)
+            try git("tag", version)
+        }
+        try write("// App", to: "App/Sources/App/App.swift")
+        try require(requirement)
+    }
+
+    /// Sets which version of Kit the app asks for.
+    func require(_ requirement: String) throws {
+        try write("""
+            // swift-tools-version: 6.0
+            import PackageDescription
+            let package = Package(
+                name: "App", dependencies: [.package(url: "\(kit.path)", \(requirement))],
+                targets: [.target(name: "App", dependencies: [.product(name: "Kit", package: "Kit")])])
+            """, to: "App/Package.swift")
+    }
+
+    /// Everything directly in the app's folder, hidden files too.
+    func appContents() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: app.path).sorted()
+    }
+
+    func remove() { try? FileManager.default.removeItem(at: folder) }
+
+    private func write(_ text: String, to path: String) throws {
+        let file = folder.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+
+    private func git(_ arguments: String...) throws {
+        let settings = ["-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
+        _ = try SwiftCLI.run(command: ["git"] + settings + arguments, in: kit) { _ in }
+    }
+}
+
+/// These run the real `swift package`, on packages in a temporary folder.
+struct SPMLoaderFilesTests {
+    @Test func leavesNoFilesInThePackage() throws {
+        let packages = try AppAndKit()
+        defer { packages.remove() }
+        let before = try packages.appContents()
+        let graph = try packages.loader.load(from: packages.app)
+        #expect(graph.nodes["kit"]?.version == "1.1.0")
+        #expect(try packages.appContents() == before)
+
+        // The second run uses the first one's copy: Kit can't be fetched any more.
+        try FileManager.default.removeItem(at: packages.kit)
+        let again = try packages.loader.load(from: packages.app)
+        #expect(again.nodes["kit"]?.version == "1.1.0")
+        #expect(try packages.appContents() == before)
+    }
+
+    // SwiftPM writes the branch to Package.resolved, so depview reads it before putting things back.
+    @Test func branchesShowWithoutAPackageResolved() throws {
+        let packages = try AppAndKit(requirement: #"branch: "main""#)
+        defer { packages.remove() }
+        let graph = try packages.loader.load(from: packages.app)
+        #expect(graph.nodes["kit"]?.version == "main")
+        #expect(graph.nodes["kit"]?.pin == .branch)
+        #expect(!FileManager.default.fileExists(atPath: packages.resolvedFile.path))
+    }
+
+    @Test func putsBackAPackageResolvedThatSwiftChanged() throws {
+        let packages = try AppAndKit(requirement: #"exact: "1.0.0""#)
+        defer { packages.remove() }
+        _ = try SwiftCLI.run(["package", "resolve"], in: packages.app)
+        try FileManager.default.removeItem(at: packages.app.appendingPathComponent(".build"))
+        let before = try Data(contentsOf: packages.resolvedFile)
+
+        // It pins 1.0.0, so SwiftPM has to write a new one.
+        try packages.require(#"exact: "1.1.0""#)
+        let graph = try packages.loader.load(from: packages.app)
+        #expect(graph.nodes["kit"]?.version == "1.1.0")
+        #expect(try Data(contentsOf: packages.resolvedFile) == before)
+    }
+
+    @Test func usesTheBuildFolderThatIsThere() throws {
+        let packages = try AppAndKit()
+        defer { packages.remove() }
+        _ = try SwiftCLI.run(["package", "resolve"], in: packages.app)
+        let before = try Data(contentsOf: packages.resolvedFile)
+        // Everything is in .build already, so it works without Kit.
+        try FileManager.default.removeItem(at: packages.kit)
+        let graph = try packages.loader.load(from: packages.app)
+        #expect(graph.nodes["kit"]?.version == "1.1.0")
+        #expect(try Data(contentsOf: packages.resolvedFile) == before)
+    }
+
+    @Test(arguments: [nil, "the project's own"]) func putsTheFileBackAfterAnError(original: String?) throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Package.resolved")
+        if let original { try Data(original.utf8).write(to: file) }
+        #expect(throws: DepViewError.unreadableOutput) {
+            try SPMLoader.leavingAlone(file) { file in
+                try Data("changed".utf8).write(to: file)
+                throw DepViewError.unreadableOutput
+            }
+        }
+        #expect((try? Data(contentsOf: file)) == original.map { Data($0.utf8) })
+    }
+}
