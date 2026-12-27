@@ -20,6 +20,7 @@ struct ErrorTests {
         .invalidMappingTable(reason: "pods[3] has no sourceLink"),
         .noPodfileLock(path: "/Users/dev/Projects/App"),
         .podsWithStatus([.noSwiftPM, .abandoned], pods: ["LegacyKit", "ZipTool"]),
+        .cannotOpenPage(path: "/Users/dev/Library/Caches/depview/App.html"),
     ]
 
     // `hint` isn't optional, so every case has one; this checks none is empty.
@@ -34,6 +35,7 @@ struct ErrorTests {
         #expect(Self.everyError.filter { $0.exitCode == 2 } == [
             .swiftNotFound, .swiftCommandFailed(output: "error: 'app': Invalid manifest"), .unreadableOutput,
             .invalidMappingTable(reason: "pods[3] has no sourceLink"),
+            .cannotOpenPage(path: "/Users/dev/Library/Caches/depview/App.html"),
         ])
         #expect(Self.everyError.allSatisfy { $0.exitCode == 1 || $0.exitCode == 2 })
     }

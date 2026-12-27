@@ -18,6 +18,8 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
     case noPodfileLock(path: String)
     /// `depview migrate --fail-on` found pods with one of the statuses.
     case podsWithStatus([MigrationStatus], pods: [String])
+    /// `depview open` wrote the page, but no browser opened it.
+    case cannotOpenPage(path: String)
 
     public var message: String {
         switch self {
@@ -37,6 +39,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .noPodfileLock(let path): "No Podfile.lock in \(path)."
         case .podsWithStatus(let statuses, let pods):
             "\(pods.count) \(pods.count == 1 ? "pod is" : "pods are") \(statuses.map(\.title).joined(separator: " or ")): \(pods.joined(separator: ", "))."
+        case .cannotOpenPage(let path): "Couldn't open a browser. The page is in \(path)"
         }
     }
 
@@ -64,6 +67,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
         case .noPodfileLock:
             "depview migrate reads the Podfile.lock that pod install writes. Pass the folder it's in, or run pod install first."
         case .podsWithStatus: "The report says what to do about each. To allow them, change --fail-on."
+        case .cannotOpenPage: "Open that file in a browser yourself, or choose where to write it with --output."
         }
     }
 
@@ -75,7 +79,7 @@ public enum DepViewError: LocalizedError, Equatable, Sendable {
              .severalProjects, .unreadableProject, .derivedDataNotFound, .unreadablePodfileLock, .noPodfileLock,
              .podsWithStatus:
             1
-        case .swiftNotFound, .swiftCommandFailed, .unreadableOutput, .invalidMappingTable:
+        case .swiftNotFound, .swiftCommandFailed, .unreadableOutput, .invalidMappingTable, .cannotOpenPage:
             2
         }
     }
