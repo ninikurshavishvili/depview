@@ -331,7 +331,7 @@ extension PageModel.Migration {
                 nextStep: isUnchecked ? "Run depview migrate to look online, then depview open again." : text.nextStep,
                 link: PageModel.publicLink(item.packageURL)))
         }
-        summary = MigrationRenderer.summary(report, name: project)
+        summary = MigrationRenderer.summary(MigrationReport(project: project, items: report.items))
         hasUnchecked = report.items.contains { $0.status == .unknown && checks.unchecked.contains($0.pod) }
         // M11 (T-50) adds waiting pods here, and nowhere else in the model: the Ready items with
         // something in MigrationItem.waitsFor go into a "» Waiting" group of their own before Ready.
