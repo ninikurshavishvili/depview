@@ -146,7 +146,7 @@ GitHub draws Mermaid diagrams in Markdown files, so you can paste the output int
 
 ### migrate
 
-Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager. Pods are grouped by status, the worst first, and every pod that isn't ready says what to do next.
+Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager now, or which pod it has to wait for. Pods are grouped by status, the worst first, and every pod that can't move yet says what to do next. [`--plan`](#what-to-move-first) prints the order to move them in.
 
 <p align="center">
   <img src="Assets/migrate.png" alt="depview migrate on ProteGO-Safe: after checking 16 pods online, 26 of 27 pods can move to Swift Package Manager now. Firebase is Unknown, with a next step, and the Ready pods have their package's URL and product." width="100%">
@@ -179,6 +179,7 @@ MyApp: 9 of 12 pods can move to Swift Package Manager now.
 
 | Status | Means |
 |---|---|
+| `» Waiting` | There's a Swift package, but a pod that stays in CocoaPods still needs this one. Add the package now and the library is in your app twice, so solve the pod it waits for first. |
 | `✓ Ready` | Add the Swift package now: its URL, product and version are in the report. A pod that only comes in through ready pods, like FirebaseCore through Firebase, comes with their packages, so there's nothing to add. |
 | `~ Partial` | There's a Swift package, but only after a major update, on a branch, or without every subspec you use. |
 | `⌂ Local` | A pod from a folder in your repository (`:path`). Give it a `Package.swift`. |
@@ -197,9 +198,40 @@ A product is named only when the `Package.swift` makes it clear which one replac
 
 Only the subspecs your Podfile lists count, so `pod 'Firebase/Crashlytics'` is FirebaseCrashlytics, whatever it pulls in.
 
-When three or more pods are Unknown for the same reason, the text lists their names together and says what to do once. A pod name too long for its column gets a line of its own.
+When three or more pods are Unknown for the same reason, or wait for the same pods, the text lists their names together and says what to do once. `--verbose` gives each waiting pod its own row, with the package to add later. A pod name too long for its column gets a line of its own.
 
-`--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too.
+`--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too. In the JSON, a waiting pod's `status` is `ready`, and `waitsFor` lists the pods that hold it back; it's empty for a pod that can move now.
+
+#### What to move first
+
+`depview migrate --plan` turns the report into steps, each small enough for a pull request of its own. This is the plan for another lock file in depview's tests, with `--offline`:
+
+```text
+MyApp: 2 of 9 pods can move to Swift Package Manager now.
+5 more wait for other pods.
+
+✓ Move now (1 step)
+  1. Move together: Alamofire 5.8.1 and Moya 14.0.0
+     They share Alamofire.
+     → Add github.com/Alamofire/Alamofire, product Alamofire, from 5.8.1.
+     → Add github.com/Moya/Moya, product Moya, from 14.0.0.
+
+Then solve (2)
+  LegacyAnalytics 2.1.0
+    holds back 4 pods
+    ? Unknown: Not in depview's list, and not checked online
+    → Look for a Package.swift in its repository.
+  LegacyKit 1.4.0
+    holds back 1 pod
+    ? Unknown: Not in depview's list, and not checked online
+    → Look for a Package.swift in its repository.
+```
+
+- **Move now** lists the smallest steps first. Pods that share a dependency are one step: if only one of them moved, what they share would be in your app twice. A pod that comes with another isn't a step; the step says what it brings along.
+- **Check first** marks a step whose pods use something that stays in CocoaPods for another pod.
+- **Then solve** lists the pods that aren't ready, the ones that hold back the most first.
+
+With `--markdown`, the plan is a checklist to paste into an issue.
 
 #### In CI
 
@@ -218,7 +250,7 @@ jobs:
       - run: depview migrate --fail-on no-swiftpm --fail-on abandoned
 ```
 
-The statuses are `no-swiftpm`, `abandoned`, `partial`, `local`, `unknown` and `ready`. A pod depview couldn't check is `unknown`, which passes unless you add `--fail-on unknown`.
+The statuses are `no-swiftpm`, `abandoned`, `partial`, `local`, `unknown` and `ready`. A waiting pod counts as `ready`. A pod depview couldn't check is `unknown`, which passes unless you add `--fail-on unknown`.
 
 ## Xcode projects
 
