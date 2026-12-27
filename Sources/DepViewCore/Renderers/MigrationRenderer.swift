@@ -261,6 +261,104 @@ public struct MigrationRenderer: Sendable {
     }
 }
 
+// MARK: - The plan (US-11)
+
+extension MigrationRenderer {
+    /// `depview migrate --plan`: the summary, the steps to take now, then the pods to solve.
+    public func text(_ plan: MigrationPlan, for report: MigrationReport) -> String {
+        var lines = summaryLines(report)
+        guard !report.items.isEmpty else { return lines[0] }
+        lines.append("")
+        if plan.steps.isEmpty {
+            lines.append("Nothing can move yet.")
+        } else {
+            lines.append(style.green("✓ Move now (\(Self.count(plan.steps.count, "step")))"))
+        }
+        let numberWidth = String(plan.steps.count).count
+        for (index, step) in plan.steps.enumerated() {
+            let number = String(index + 1)
+            let start = "  " + String(repeating: " ", count: numberWidth - number.count) + number + ". "
+            let indent = String(repeating: " ", count: start.count)
+            lines += wrap(Self.title(step), first: start, rest: indent)
+            for reason in Self.reasons(step) { lines += wrap(reason, first: indent, rest: indent) }
+            for pod in step.pods {
+                lines += wrap(pod.nextStep, first: indent + style.dim("→") + " ", rest: indent + "  ",
+                              firstWidth: indent.count + 2)
+            }
+        }
+        guard !plan.blockers.isEmpty else { return lines.joined(separator: "\n") }
+        lines += ["", style.bold("Then solve (\(plan.blockers.count))")]
+        let indent = "    "
+        // Three or more pods told the same thing share a block, as in the report (US-05/AC8).
+        var printed = Set<String>()
+        for blocker in plan.blockers where !printed.contains(blocker.item.pod) {
+            let same = plan.blockers.filter { $0.holdsBack == blocker.holdsBack && Advice($0.item) == Advice(blocker.item) }
+            let isBlock = blocker.item.status == .unknown && same.count >= Self.blockSize
+            let pods = isBlock ? same : [blocker]
+            printed.formUnion(pods.map(\.item.pod))
+            lines += wrapList(pods.map { Self.name($0.item) }, indent: "  ")
+            lines += wrap((isBlock ? "each " : "") + Self.holdsBack(blocker), first: indent, rest: indent)
+            lines += wrap("\(blocker.item.label): \(blocker.item.reason)", first: indent, rest: indent)
+            lines += wrap(isBlock ? Advice(blocker.item).nextStep : blocker.item.nextStep,
+                          first: indent + style.dim("→") + " ", rest: indent + "  ", firstWidth: indent.count + 2)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The plan as a Markdown checklist, to paste into an issue (US-11/AC6).
+    public static func markdown(_ plan: MigrationPlan, for report: MigrationReport) -> String {
+        var lines = ["**\(summary(report))**"]
+        guard !report.items.isEmpty else { return lines[0] }
+        lines += [""] + (plan.steps.isEmpty ? ["Nothing can move yet."] : ["### Move now", ""])
+        for step in plan.steps {
+            lines.append("- [ ] " + (["**\(title(step))**"] + reasons(step) + (step.pods.count == 1 ? [step.pods[0].nextStep] : []))
+                .joined(separator: step.pods.count == 1 ? " · " : " "))
+            if step.pods.count > 1 { lines += step.pods.map { "  - \($0.nextStep)" } }
+        }
+        guard !plan.blockers.isEmpty else { return lines.joined(separator: "\n") }
+        lines += ["", "### Then solve", ""]
+        for blocker in plan.blockers {
+            lines.append("- [ ] " + ["**\(name(blocker.item))**", holdsBack(blocker),
+                                     "\(blocker.item.label): \(blocker.item.reason)", blocker.item.nextStep].joined(separator: " · "))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// "Alamofire 5.8.1", or "Move together: Alamofire 5.8.1 and Moya 14.0.0".
+    private static func title(_ step: MigrationPlan.Step) -> String {
+        (step.pods.count > 1 ? "Move together: " : "") + MigrationAdvisor.list(step.pods.map(name))
+    }
+
+    /// Why the step's pods go together, what comes with them, and what to watch out for.
+    private static func reasons(_ step: MigrationPlan.Step) -> [String] {
+        var reasons: [String] = []
+        if !step.shared.isEmpty { reasons.append("They share \(MigrationAdvisor.shortList(step.shared)).") }
+        if !step.bringsAlong.isEmpty { reasons.append("Brings along \(MigrationAdvisor.list(step.bringsAlong)).") }
+        if !step.staysBehind.isEmpty {
+            let names = MigrationAdvisor.shortList(step.staysBehind)
+            reasons.append(step.staysBehind.count == 1
+                ? "Check first: \(names) stays in CocoaPods, so it could be in the app twice."
+                : "Check first: \(names) stay in CocoaPods, so they could be in the app twice.")
+        }
+        return reasons
+    }
+
+    /// "holds back 14 pods", with the pods that move with it.
+    private static func holdsBack(_ blocker: MigrationPlan.Blocker) -> String {
+        let count = blocker.holdsBack == 0 ? "holds back no other pod" : "holds back " + Self.count(blocker.holdsBack, "pod")
+        return blocker.bringsAlong.isEmpty ? count : count + ", brings along " + MigrationAdvisor.list(blocker.bringsAlong)
+    }
+
+    private static func name(_ item: MigrationItem) -> String {
+        [item.pod, item.version].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// "1 step", "3 steps".
+    private static func count(_ count: Int, _ noun: String) -> String {
+        "\(count) \(noun)\(count == 1 ? "" : "s")"
+    }
+}
+
 private extension String {
     func trimmingTrailingSpaces() -> String {
         String(self[..<(lastIndex { $0 != " " }.map(index(after:)) ?? startIndex)])

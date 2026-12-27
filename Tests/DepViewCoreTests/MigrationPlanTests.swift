@@ -96,6 +96,89 @@ struct MigrationPlanTests {
         #expect(plan.steps.first?.bringsAlong == [])
     }
 
+    // MARK: Printed
+
+    private func waitingPlan() throws -> (MigrationPlan, MigrationReport) {
+        let folder = try podsProject("migrate-waiting")
+        defer { removePodsProject(folder) }
+        let graph = try PodsLoader(keepsSubspecs: true).load(from: folder)
+        let report = MigrationAdvisor(mapping: .forTests).advise(graph)
+        return (MigrationPlan(report, graph: graph), report)
+    }
+
+    // US-11/AC1, AC3: the steps, then "Then solve". D-11: 80 columns.
+    @Test func textPlan() throws {
+        let (plan, report) = try waitingPlan()
+        let text = MigrationRenderer().text(plan, for: report)
+        #expect(!text.contains("\u{1B}"))
+        for line in text.split(separator: "\n") { #expect(line.count <= 80, "\(line)") }
+        try expectSnapshot(text, named: "migrate-waiting.plan.txt")
+    }
+
+    // US-11/AC6: a checklist.
+    @Test func markdownPlan() throws {
+        let (plan, report) = try waitingPlan()
+        try expectSnapshot(MigrationRenderer.markdown(plan, for: report), named: "migrate-waiting.plan.md")
+    }
+
+    /// A pod for plans written by hand.
+    private func item(_ pod: String, _ status: MigrationStatus) -> MigrationItem {
+        MigrationItem(pod: pod, version: "1.0.0", status: status, reason: "Reason", packageURL: nil, products: [],
+                      nextStep: "Look for it.")
+    }
+
+    private let empty = DependencyGraph(rootID: "App", nodes: [:])
+
+    // US-11/AC5: it says so, then the blockers. Three told the same thing share a block.
+    @Test func textWhenNothingCanMove() {
+        let report = MigrationReport(project: "MyApp", items: ["A", "B", "C"].map { item($0, .unknown) })
+        let plan = MigrationPlan(report, graph: empty)
+        #expect(MigrationRenderer().text(plan, for: report) == """
+            MyApp: 0 of 3 pods can move to Swift Package Manager now.
+
+            Nothing can move yet.
+
+            Then solve (3)
+              A 1.0.0, B 1.0.0, C 1.0.0
+                each holds back no other pod
+                ? Unknown: Reason
+                → For each, look for it.
+            """)
+        #expect(MigrationRenderer.markdown(plan, for: report).contains("\n\nNothing can move yet.\n\n### Then solve\n\n- [ ] **A 1.0.0**"))
+    }
+
+    @Test func withoutBlockersThereAreOnlySteps() {
+        let report = MigrationReport(project: "MyApp", items: [item("A", .ready)])
+        #expect(MigrationRenderer().text(MigrationPlan(report, graph: empty), for: report) == """
+            MyApp: its only pod can move to Swift Package Manager.
+
+            ✓ Move now (1 step)
+              1. A 1.0.0
+                 → Look for it.
+            """)
+    }
+
+    @Test func aPlanWithoutPods() {
+        let report = MigrationReport(project: "MyApp", items: [])
+        #expect(MigrationRenderer().text(MigrationPlan(report, graph: empty), for: report) == "MyApp has no pods.")
+        #expect(MigrationRenderer.markdown(MigrationPlan(report, graph: empty), for: report) == "**MyApp has no pods.**")
+    }
+
+    @Test func whatStaysInCocoaPodsIsPrinted() throws {
+        let kit = item("Kit", .ready)
+        var shared = item("Shared", .ready)
+        shared.waitsFor = ["Blocker"]
+        let report = MigrationReport(project: "MyApp", items: [item("Blocker", .noSwiftPM), shared, kit])
+        let graph = DependencyGraph(rootID: "App", nodes: [
+            "App": DependencyNode(id: "App", name: "App", version: nil, url: nil, children: ["Kit", "Blocker"]),
+            "Kit": DependencyNode(id: "Kit", name: "Kit", version: "1.0.0", url: nil, children: ["Shared"], source: .cocoapods),
+            "Blocker": DependencyNode(id: "Blocker", name: "Blocker", version: "1.0.0", url: nil, children: ["Shared"], source: .cocoapods),
+            "Shared": DependencyNode(id: "Shared", name: "Shared", version: "1.0.0", url: nil, children: [], source: .cocoapods),
+        ])
+        #expect(MigrationRenderer().text(MigrationPlan(report, graph: graph), for: report).contains(
+            "  1. Kit 1.0.0\n     Check first: Shared stays in CocoaPods, so it could be in the app twice.\n"))
+    }
+
     @Test func aPodCycleEnds() throws {
         let plan = try plan(["A > B", "B > C", "C > A"], direct: ["A"], mapped: ["A", "B", "C"])
         #expect(plan.steps.count == 1)
