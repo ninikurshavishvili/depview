@@ -20,6 +20,8 @@ public struct PageModel: Encodable, Equatable, Sendable {
     public let packages: [Package]
     /// The direct dependencies that bring in packages of their own, most first, as in `stats`.
     public let bringsIn: [Weight]
+    /// What `depview migrate` says about the pods. nil for a project without any (US-14/AC5).
+    public let migration: Migration?
 
     /// One box in the graph. Numbers are places in `packages`.
     public struct Package: Encodable, Equatable, Sendable {
@@ -69,7 +71,8 @@ public struct PageModel: Encodable, Equatable, Sendable {
         public let count: Int
     }
 
-    public init(graph: DependencyGraph) {
+    /// `checks` is what's known about the project's pods, when it has any.
+    public init(graph: DependencyGraph, checks: PodChecks? = nil) {
         let nodes = Self.ordered(graph)
         let place = Dictionary(uniqueKeysWithValues: nodes.enumerated().map { ($1.id, $0) })
         func places(_ ids: [String]) -> [Int] { Set(ids.compactMap { place[$0] }).sorted() }
@@ -113,6 +116,10 @@ public struct PageModel: Encodable, Equatable, Sendable {
         project = stats.project
         summary = Self.summary(stats)
         startsCollapsed = stats.packages > Self.mostPackagesAtOnce
+        migration = checks.map { checks in
+            Migration(checks, project: stats.project, places: Dictionary(nodes.enumerated().filter { $1.isPod }.map { ($1.name, $0) },
+                                                 uniquingKeysWith: { first, _ in first }))
+        }
     }
 
     /// The project, then the packages by name. A pod and a package can share a name while an
@@ -243,5 +250,124 @@ public struct PageModel: Encodable, Equatable, Sendable {
             if found.insert(next).inserted { queue += usedBy[next] }
         }
         return found.subtracting([index]).sorted()
+    }
+}
+
+// MARK: - Migration
+
+/// What's known about a project's pods without asking the network: depview's own list, and
+/// answers `depview migrate` kept.
+public struct PodChecks: Sendable {
+    let pods: DependencyGraph
+    let advisor: MigrationAdvisor
+    /// Pods that `depview migrate` would look up, and hasn't in the last 24 hours.
+    let unchecked: Set<String>
+
+    /// `pods` is a graph from `PodsLoader(keepsSubspecs: true)`, like the advisor's. `known`
+    /// gives the kept answers for the pods it's asked about, like `FactsCache.facts(for:now:)`.
+    public init(pods: DependencyGraph, mapping: MappingTable, now: Date = Date(),
+                known: ([PodToCheck]) -> [String: PodFacts]) {
+        var advisor = MigrationAdvisor(mapping: mapping, now: now)
+        let toCheck = advisor.podsToCheck(in: pods)
+        var facts = known(toCheck)
+        // `migrate` never looks these up, so running it wouldn't tell more.
+        for pod in toCheck where pod.origin == .notPublic && facts[pod.name] == nil {
+            facts[pod.name] = PodFacts(obstacle: .notPublic)
+        }
+        advisor.facts = facts
+        self.pods = pods
+        self.advisor = advisor
+        unchecked = Set(toCheck.map(\.name)).subtracting(facts.keys)
+    }
+}
+
+extension PageModel {
+    /// The "Migration" view: `depview migrate`'s report, in its words and its order.
+    public struct Migration: Encodable, Equatable, Sendable {
+        /// "MyApp: 9 of 14 pods can move to Swift Package Manager now."
+        public let summary: String
+        /// True when `depview migrate` could tell more.
+        public let hasUnchecked: Bool
+        public let groups: [Group]
+    }
+
+    /// The pods with one status.
+    public struct Group: Encodable, Equatable, Sendable {
+        /// "✓ Ready".
+        public let label: String
+        public let status: MigrationStatus
+        public let count: Int
+        public let advice: [Advice]
+    }
+
+    /// A pod and what to do about it, or several that are told the same.
+    public struct Advice: Encodable, Equatable, Sendable {
+        public let pods: [Pod]
+        public let reason: String
+        public let nextStep: String
+        public let link: String?
+    }
+
+    public struct Pod: Encodable, Equatable, Sendable {
+        public let name: String
+        public let version: String?
+        /// The pod's place in `packages`. nil with --subspecs, for a pod that's only there as subspecs.
+        public let package: Int?
+    }
+}
+
+extension PageModel.Migration {
+    /// `project` is the page's name for the project: the report has its folder's name, which can
+    /// differ. `places` is where each pod is in `packages`, by name.
+    init(_ checks: PodChecks, project: String, places: [String: Int]) {
+        let report = checks.advisor.advise(checks.pods)
+        let root = checks.pods.nodes[checks.pods.rootID]?.url ?? ""
+        let entries = report.items.map { item in
+            let isUnchecked = item.status == .unknown && checks.unchecked.contains(item.pod)
+            let text = Self.withoutPrivateFolders(item, root: root)
+            return (item: item, advice: PageModel.Advice(
+                pods: [PageModel.Pod(name: item.pod, version: item.version, package: places[item.pod])],
+                reason: text.reason,
+                nextStep: isUnchecked ? "Run depview migrate to look online, then depview open again." : text.nextStep,
+                link: PageModel.publicLink(item.packageURL)))
+        }
+        summary = MigrationRenderer.summary(report, name: project)
+        hasUnchecked = report.items.contains { $0.status == .unknown && checks.unchecked.contains($0.pod) }
+        // M11 (T-50) adds waiting pods here, and nowhere else in the model: the Ready items with
+        // something in MigrationItem.waitsFor go into a "» Waiting" group of their own before Ready.
+        groups = MigrationStatus.allCases.compactMap { status in
+            let advice = entries.filter { $0.item.status == status }.map(\.advice)
+            return advice.isEmpty ? nil : PageModel.Group(label: status.label, status: status, count: advice.count,
+                                                          advice: Self.sharing(advice))
+        }
+    }
+
+    /// Three or more pods told the same become one entry, after the others, as in the text
+    /// report (US-05/AC8).
+    private static func sharing(_ advice: [PageModel.Advice]) -> [PageModel.Advice] {
+        func key(_ advice: PageModel.Advice) -> [String] { [advice.reason, advice.nextStep, advice.link ?? ""] }
+        let together = Dictionary(grouping: advice, by: key).filter { $0.value.count >= MigrationRenderer.blockSize }
+        var seen: Set<[String]> = []
+        return advice.filter { together[key($0)] == nil }
+            + advice.filter { together[key($0)] != nil && seen.insert(key($0)).inserted }.map { first in
+                PageModel.Advice(pods: (together[key(first)] ?? []).flatMap(\.pods), reason: first.reason,
+                                 nextStep: first.nextStep, link: first.link)
+            }
+    }
+
+    /// A local pod's folder is shown the way the Podfile has it, like "../MyLib". One that's far
+    /// from the project would spell out folders of this Mac, the home folder among them, so
+    /// it's only named (NFR-08). So is an absolute path, which `PodsLoader` puts under the
+    /// project's folder: "Users/nini/MyLib".
+    private static func withoutPrivateFolders(_ item: MigrationItem, root: String) -> (reason: String, nextStep: String) {
+        guard item.status == .local else { return (item.reason, item.nextStep) }
+        let path = item.reason
+        let steps = path.split(separator: "/")
+        let up = steps.prefix { $0 == ".." }.count
+        // What both share has to be at least as deep as /Users/name.
+        let isFar = up > 0 && root.split(separator: "/").count - up < 2
+        let isAbsolute = steps.count > 2 && ["Users", "Volumes"].contains(steps[0])
+        guard isFar || isAbsolute, let name = steps.last else { return (path, item.nextStep) }
+        return ("\(name), a folder on the Mac this page is from", item.nextStep.replacingOccurrences(of: path, with: name))
     }
 }

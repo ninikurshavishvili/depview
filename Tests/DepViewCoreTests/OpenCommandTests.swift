@@ -116,6 +116,19 @@ struct OpenCommandTests {
         #expect(try Data(contentsOf: files[0]) == Data(contentsOf: files[1]))
     }
 
+    // US-14/AC4, AC5: with depview's own list, and without the network.
+    @Test func podsGetAMigrationView() throws {
+        let folder = try podsProject("migrate-mixed")
+        defer { removePodsProject(folder) }
+        let file = folder.appendingPathComponent("graph.html")
+        let run = try depview(["open", folder.path, "-o", file.path])
+        defer { run.remove() }
+        #expect(run.errors.isEmpty)
+        let html = try String(contentsOf: file, encoding: .utf8)
+        #expect(html.contains("MyApp: 9 of 12 pods can move to Swift Package Manager now."))
+        #expect(html.contains("Run depview migrate to look online"))
+    }
+
     @Test func saysWhereThePageIsWhenNoBrowserOpens() throws {
         let folder = try podsProject("pods-tiny")
         defer { removePodsProject(folder) }

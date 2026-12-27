@@ -109,7 +109,17 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 .bar { display: flex; align-items: center; gap: 9px; }
 .bar i { flex: 0 1 auto; height: 15px; min-width: 4px; background: var(--release); border-radius: 3px; }
 
+.list h3 { font-size: 15px; margin-top: 26px; }
+.ready h3 { color: var(--good); } .partial h3 { color: var(--unreleased); } .local h3 { color: var(--local); }
+.no-swiftpm h3, .abandoned h3 { color: var(--gone); } .unknown h3 { color: var(--quiet); }
+.advice { display: grid; grid-template-columns: minmax(150px, 280px) 1fr; gap: 4px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.advice .chips { margin: 0; align-content: start; }
+.advice.shared { grid-template-columns: 1fr; }
+.advice p { overflow-wrap: anywhere; }
+.list a { color: var(--release); }
+
 @media (max-width: 760px) {
+  .advice { grid-template-columns: 1fr; }
   body { height: auto; min-height: 100vh; }
   main { flex-direction: column; }
   #canvas { max-height: 65vh; }
@@ -135,6 +145,7 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
   </section>
   <aside id="details" aria-label="About the chosen package"></aside>
   <section id="weights" class="list" aria-label="Brings in" hidden></section>
+  <section id="migration" class="list" aria-label="Migration" hidden></section>
 </main>
 <p id="status" class="spoken" role="status"></p>
 <script type="application/json" id="data">{{data}}</script>
@@ -148,6 +159,7 @@ const byId = (id) => document.getElementById(id);
 const width = 196, height = 44, across = 64, down = 11, margin = 20;
 
 const views = [["why", "Why is it here?"], ["remove", "What if I remove it?"], ["weights", "What brings in the most?"]];
+if (page.migration) views.push(["migration", "Migration"]);
 
 let view = "why";      // one of `views`
 let chosen = null;     // the chosen package's place in `packages`
@@ -203,6 +215,7 @@ function layOut(shown) {
   [...columns.keys()].sort((a, b) => a - b).forEach((key, column) => {
     const inColumn = columns.get(key).sort((a, b) => packages[a].row - packages[b].row);
     const top = margin + (centered ? (tallest - (inColumn.length * step - down)) / 2 : 0);
+    stacks.push({ top, count: inColumn.length });
     inColumn.forEach((index, row) => places.set(index, { column, x: margin + column * (width + across), y: top + row * step }));
   });
   return { places, stacks, width: columns.size * (width + across) - across + 2 * margin, height: tallest + 2 * margin };
@@ -241,7 +254,6 @@ function look(index) {
   const item = packages[chosen];
   if (view === "remove") {
     if (index === chosen) return { style: "chosen", words: "removed" };
-    stacks.push({ top, count: inColumn.length });
     if (item.goesToo.includes(index)) return { style: "goes", words: "goes away too" };
     if (item.blockers.includes(index)) return { style: "blocks", words: "must stop using it first" };
     return { style: "aside" };
@@ -275,6 +287,9 @@ function drawGraph() {
   svg.setAttribute("height", layout.height);
   svg.setAttribute("aria-hidden", "true");
   const lines = [], strong = [];
+  const count = isList ? 0 : [...boxes.keys()].reduce((sum, index) => sum + packages[index].uses.filter((child) => boxes.has(child)).length, 0);
+  const isDense = count > 150;
+  svg.classList.toggle("dense", isDense);
   for (const [index, from] of isList ? [] : boxes) {
     for (const child of packages[index].uses) {
       const to = boxes.get(child);
@@ -285,9 +300,6 @@ function drawGraph() {
       if (highlighted) line.setAttribute("class", "path");
       (highlighted ? strong : lines).push(line);
     }
-  const count = isList ? 0 : [...boxes.keys()].reduce((sum, index) => sum + packages[index].uses.filter((child) => boxes.has(child)).length, 0);
-  const isDense = count > 150;
-  svg.classList.toggle("dense", isDense);
   }
   svg.append(...lines, ...strong);
 
@@ -430,6 +442,32 @@ function drawWeights() {
     element("ul", { className: "bars" }, ...bars));
 }
 
+// MARK: Migration
+
+/// The reason, with the package's address in it as a link.
+function reason({ reason: text, link }) {
+  if (!link) return element("p", { textContent: text });
+  const address = link.replace(/^https?:\/\//, "").replace(/\.git$/, "");
+  const anchor = element("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: address });
+  return text.startsWith(address) ? element("p", {}, anchor, text.slice(address.length)) : element("p", {}, `${text} · `, anchor);
+}
+
+function drawMigration() {
+  const { summary, hasUnchecked, groups } = page.migration;
+  const pod = ({ name, version, package: index }) => {
+    const text = [name, version ? element("span", { className: "quiet", textContent: ` ${version}` }) : ""];
+    if (index === undefined) return element("li", {}, ...text);
+    return element("li", {}, element("button", { type: "button", onclick: () => { show("why"); choose(index); } }, ...text));
+  };
+  byId("migration").replaceChildren(
+    element("h2", { textContent: summary }),
+    ...hasUnchecked ? [element("p", { className: "quiet", textContent: "Some pods aren't checked yet. Run depview migrate, then depview open again." })] : [],
+    ...groups.map(({ label, status, count, advice }) => element("section", { className: status }, element("h3", { textContent: `${label} (${count})` }),
+      ...advice.map((one) => element("div", { className: one.pods.length > 1 ? "advice shared" : "advice" },
+        element("ul", { className: "chips" }, ...one.pods.map(pod)),
+        element("div", {}, reason(one), element("p", { textContent: `→ ${one.nextStep}` })))))));
+}
+
 // MARK: Search
 
 function closeResults() {
@@ -447,7 +485,7 @@ byId("search").addEventListener("input", () => {
     type: "button", onclick: () => {
       byId("search").value = "";
       closeResults();
-      if (view === "weights") show("why");
+      if (byId("graph").hidden) show("why");
       choose(index === 0 ? null : index);
       boxes.get(cursor)?.element.focus({ preventScroll: true });
     },
@@ -490,6 +528,7 @@ function show(name) {
   const isGraph = name === "why" || name === "remove";
   byId("graph").hidden = byId("details").hidden = !isGraph;
   byId("weights").hidden = name !== "weights";
+  byId("migration").hidden = name !== "migration";
   for (const button of byId("views").children) button.setAttribute("aria-pressed", button.value === name);
   if (isGraph) draw();
 }
@@ -521,6 +560,7 @@ window.addEventListener("resize", () => {
 byId("summary").textContent = page.summary;
 byId("views").append(...views.map(([value, textContent]) => element("button", { type: "button", value, textContent, onclick: () => show(value) })));
 drawWeights();
+if (page.migration) drawMigration();
 show("why");
 </script>
 </body>
