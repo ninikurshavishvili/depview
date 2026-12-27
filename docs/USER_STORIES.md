@@ -318,11 +318,11 @@ for three minutes while SwiftPM downloaded packages, and left a `.build` folder.
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-39 | `LoadProgress`: when to print and what, with the clock and the output passed in | New `LoadProgressTests` AC1–AC4 | Backlog |
-| T-40 | `SwiftCLI` reports the lines `swift` prints while it runs | `SPMLoaderTests` | Backlog |
-| T-41 | Show progress for Swift packages, and for the local packages of Xcode projects | AC5, `XcodeLoaderTests` | Backlog |
-| T-42 | A scratch folder in the cache when the package has no `.build`; `Package.resolved` left alone | `SPMLoaderTests` AC6–AC8, without the network: a package whose dependency is a local folder | Backlog |
-| T-43 | Check AC3 and AC9 by hand on a large project; README "How it works" | Manual, recorded in the pull request | Backlog |
+| T-39 | `LoadProgress`: when to print and what, with the clock and the output passed in | New `LoadProgressTests` AC1–AC4 | Done |
+| T-40 | `SwiftCLI` reports the lines `swift` prints while it runs | `SPMLoaderTests`; AC9 in `SlowRunTests` | Done |
+| T-41 | Show progress for Swift packages, and for the local packages of Xcode projects | AC5, `XcodeLoaderTests` | Done |
+| T-42 | A scratch folder in the cache when the package has no `.build`; `Package.resolved` left alone | `SPMLoaderTests` AC6–AC8, without the network: a package whose dependency is a local folder | Done |
+| T-43 | Check AC3 and AC9 by hand on a large project; README "How it works" | Manual, recorded in the pull request | Done |
 
 ## M10 — An interactive page
 
