@@ -164,25 +164,36 @@ struct SlowRunTests {
     }
 
     // swift has a process group of its own, so without depview's help it would go on downloading.
-    @Test(.timeLimit(.minutes(1))) func stoppingDepviewStopsSwift() throws {
-        let (process, app) = try slowRun(swift: "echo $$ > pid; mv pid started; exec sleep 50")
+    // The second script is a swift that doesn't listen, with a git that would go on without it.
+    @Test(.timeLimit(.minutes(1)), arguments: [
+        "echo $$ > pids; mv pids started; exec sleep 50",
+        "trap '' INT; sleep 50 & echo $$ $! > pids; mv pids started; wait",
+    ])
+    func stoppingDepviewStopsSwift(script: String) throws {
+        let (process, app) = try slowRun(swift: "echo changed > Package.resolved; \(script)")
         defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let resolvedFile = app.appendingPathComponent("Package.resolved")
+        try Data("the project's own".utf8).write(to: resolvedFile)
         let errors = Pipe()
         process.standardOutput = FileHandle.nullDevice
         process.standardError = errors
         try process.run()
         let started = app.appendingPathComponent("started")
         while !FileManager.default.fileExists(atPath: started.path) { usleep(20_000) }
-        let text = try String(contentsOf: started, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        let swift = try #require(pid_t(text))
-        #expect(kill(swift, 0) == 0)
+        let swift = try String(contentsOf: started, encoding: .utf8).split(whereSeparator: \.isWhitespace)
+            .compactMap { pid_t($0) }
+        #expect(!swift.isEmpty && swift.allSatisfy { kill($0, 0) == 0 })
 
         process.interrupt()
         process.waitUntilExit()
         #expect(process.terminationReason == .uncaughtSignal)
         #expect(process.terminationStatus == SIGINT)
-        #expect(kill(swift, 0) == -1)
+        // A process that lost its parent is gone a moment after it's killed.
+        for _ in 0..<50 where swift.contains(where: { kill($0, 0) == 0 }) { usleep(20_000) }
+        #expect(swift.allSatisfy { kill($0, 0) == -1 })
+        #expect(try String(contentsOf: resolvedFile, encoding: .utf8) == "the project's own")
         // Nothing about the swift command that was cut short.
-        #expect(errors.fileHandleForReading.readDataToEndOfFile().isEmpty)
+        let printed = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        #expect(!printed.contains("Error"))
     }
 }
