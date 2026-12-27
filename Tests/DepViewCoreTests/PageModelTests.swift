@@ -194,4 +194,120 @@ struct PageModelTests {
         let first = PageModel(graph: makeGraph(root: "app", edges: edges))
         for _ in 0..<20 { #expect(PageModel(graph: makeGraph(root: "app", edges: edges)) == first) }
     }
+
+    // MARK: - Migration
+
+    /// The page for a Podfile.lock with `MappingTable.forTests`, and the answers `known` has.
+    private func pods(lockFile text: String, known: [String: PodFacts] = [:]) throws -> PageModel {
+        let folder = try podsProject(lockFile: text)
+        defer { removePodsProject(folder) }
+        let checks = PodChecks(pods: try PodsLoader(keepsSubspecs: true).load(from: folder), mapping: .forTests) { asked in
+            known.filter { name, _ in asked.contains { $0.name == name } }
+        }
+        return PageModel(graph: try PodsLoader().load(from: folder), checks: checks)
+    }
+
+    // US-14/AC4, D-17: the same statuses, numbers and words as migrate.
+    @Test func migrationIsTheReportMigratePrints() throws {
+        let migration = try #require(try pods(lockFile: try lockFile("migrate-mixed")).migration)
+        let report = try migrationReport()
+        #expect(migration.summary == MigrationRenderer.summary(report))
+        #expect(migration.groups.map(\.label) == ["~ Partial", "⌂ Local", "? Unknown", "✓ Ready"])
+        for group in migration.groups {
+            let items = report.items.filter { $0.status == group.status }
+            #expect(group.count == items.count)
+            #expect(Set(group.advice.flatMap(\.pods).map(\.name)) == Set(items.map(\.pod)))
+            for advice in group.advice where group.status != .unknown {
+                let item = try #require(items.first { $0.pod == advice.pods[0].name })
+                #expect(advice.reason == item.reason && advice.nextStep == item.nextStep)
+            }
+        }
+    }
+
+    @Test func podsLeadToTheirPlaceInTheGraph() throws {
+        let page = try pods(lockFile: try lockFile("migrate-mixed"))
+        for pod in try #require(page.migration).groups.flatMap(\.advice).flatMap(\.pods) {
+            #expect(page.packages[try #require(pod.package)].name == pod.name)
+        }
+    }
+
+    // US-14/AC4: what migrate hasn't looked up yet.
+    @Test func podsNotCheckedYetSayRunMigrate() throws {
+        let page = try pods(lockFile: try lockFile("migrate-mixed"))
+        let unknown = try #require(page.migration?.groups.first { $0.status == .unknown })
+        #expect(unknown.advice.map(\.pods[0].name) == ["LegacyKit"])
+        #expect(unknown.advice[0].nextStep.hasPrefix("Run depview migrate"))
+        #expect(page.migration?.hasUnchecked == true)
+    }
+
+    @Test func usesTheAnswersMigrateKept() throws {
+        let facts = PodFacts(repositoryURL: "https://github.com/acme/LegacyKit", swiftPackage: PodFacts.SwiftPackage.none, lastPush: Date())
+        let page = try pods(lockFile: try lockFile("migrate-mixed"), known: ["LegacyKit": facts])
+        #expect(page.migration?.groups.first?.label == "✗ No SwiftPM")
+        #expect(page.migration?.groups.first?.advice.first?.link == "https://github.com/acme/LegacyKit")
+        #expect(page.migration?.hasUnchecked == false)
+    }
+
+    // migrate never looks these up, so "Run depview migrate" would lead nowhere.
+    @Test func aPrivatePodDoesntSayRunMigrate() throws {
+        let page = try pods(lockFile: """
+            PODS:
+              - Secret (1.0.0)
+
+            DEPENDENCIES:
+              - Secret
+
+            SPEC REPOS:
+              https://git.acme.com/specs.git:
+                - Secret
+
+            COCOAPODS: 1.15.2
+            """)
+        let advice = try #require(page.migration?.groups.first?.advice.first)
+        #expect(advice.reason == "Not from CocoaPods' public specs, so not checked online")
+        #expect(!advice.nextStep.contains("depview migrate"))
+        #expect(page.migration?.hasUnchecked == false)
+    }
+
+    @Test func podsToldTheSameShareAnEntry() throws {
+        let names = ["NewA", "NewB", "NewC"]
+        let page = try pods(lockFile: "PODS:\n" + names.map { "  - \($0) (1.0.0)\n" }.joined()
+                            + "\nDEPENDENCIES:\n" + names.map { "  - \($0)\n" }.joined() + "\nCOCOAPODS: 1.15.2\n")
+        let group = try #require(page.migration?.groups.first)
+        #expect(group.count == 3)
+        #expect(group.advice.count == 1)
+        #expect(group.advice.first?.pods.map(\.name) == names)
+    }
+
+    // US-13/AC6, NFR-08: "../MyLib" is in the Podfile; a path through the home folder isn't shown.
+    @Test(arguments: [
+        ("../MyLib", "../MyLib", "Add a Package.swift to ../MyLib."),
+        ("/Users/nini/Work/MyLib", "MyLib, a folder on the Mac this page is from", "Add a Package.swift to MyLib."),
+        ("../../../../../../../../../../../Users/nini/MyLib", "MyLib, a folder on the Mac this page is from", "Add a Package.swift to MyLib."),
+    ])
+    func aLocalPodsFolder(path: String, reason: String, nextStep: String) throws {
+        let page = try pods(lockFile: """
+            PODS:
+              - MyLib (1.0.0)
+
+            DEPENDENCIES:
+              - MyLib (from `\(path)`)
+
+            EXTERNAL SOURCES:
+              MyLib:
+                :path: "\(path)"
+
+            COCOAPODS: 1.15.2
+            """)
+        let advice = try #require(page.migration?.groups.first?.advice.first)
+        #expect(advice.reason == reason)
+        #expect(advice.nextStep == nextStep)
+        #expect(!String(decoding: try JSONEncoder.depview.encode(page), as: UTF8.self).contains("nini"))
+    }
+
+    // US-14/AC5
+    @Test func noMigrationWithoutPods() throws {
+        #expect(diamond.migration == nil)
+        #expect(!(try HTMLRenderer.data(diamond)).contains("migration"))
+    }
 }

@@ -21,7 +21,8 @@ struct Open: ParsableCommand {
     var output: String?
 
     func run() throws {
-        let page = PageModel(graph: try project.loadGraph())
+        let graph = try project.loadGraph()
+        let page = PageModel(graph: graph, checks: try checks(forPodsIn: graph))
         let html = try HTMLRenderer().render(page)
         if let output {
             try write(html, to: URL(fileURLWithPath: output), shownAs: output)
@@ -34,6 +35,16 @@ struct Open: ParsableCommand {
         try write(html, to: file, shownAs: file.path)
         try Self.openInBrowser(file)
         print("Opened \(file.path)")
+    }
+
+    /// What depview's list and the answers from the last 24 hours say about the pods, or nil
+    /// when there are none. Never the network: only `depview migrate` uses that (NFR-02).
+    private func checks(forPodsIn graph: DependencyGraph) throws -> PodChecks? {
+        guard graph.nodes.values.contains(where: \.isPod) else { return nil }
+        let lockFile = try ProjectDetector.podfileLock(for: URL(fileURLWithPath: project.path))
+        return PodChecks(pods: try PodsLoader(keepsSubspecs: true).load(from: lockFile), mapping: try MappingTable.bundled()) {
+            FactsCache.standard()?.facts(for: $0) ?? [:]
+        }
     }
 
     private func write(_ html: String, to file: URL, shownAs path: String) throws {
