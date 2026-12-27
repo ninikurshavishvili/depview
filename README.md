@@ -33,6 +33,7 @@ Still on CocoaPods? [`depview migrate`](#migrate) tells you which pods can move 
 
 - **Answers "why".** `depview why` finds the packages that every path to a dependency goes through, and who uses it directly, so you know where to remove it.
 - **A tree you can read.** Each package is printed once, repeats fold into a `↑` line, and `+N` shows how many packages each dependency brings in on its own.
+- **A picture you can click.** `depview open` shows the graph in your browser: every path to a package, what goes away if you remove it, and which pods can move. It's one file that works offline.
 - **Xcode projects too.** It reads `.xcodeproj` and `.xcworkspace` files, local packages included, without building or changing anything.
 - **CocoaPods too.** It reads `Podfile.lock`, so an app moving from CocoaPods to SwiftPM sees its pods and its Swift packages in one graph.
 - **A migration plan.** `depview migrate` tells, for each pod, whether it can move to Swift Package Manager, and what to do next.
@@ -88,6 +89,7 @@ Every command takes the project as its last argument: a folder with `Package.swi
 | [`depview why <package>`](#why) | Why is this package here, and where do I remove it? |
 | [`depview stats`](#stats) | How big is the graph, which licenses are in it, and what should I watch out for? |
 | [`depview export`](#export) | Can I get the graph as a diagram or as JSON? |
+| [`depview open`](#open) | Can I see the graph, click through it, and try removing something? |
 | [`depview migrate`](#migrate) | Which pods can move to Swift Package Manager, and what do I do about the others? |
 
 ### tree
@@ -143,6 +145,24 @@ This is Ice Cubes' graph, drawn by Graphviz from `depview export --format dot`. 
 The JSON lists every package once with its version, how that version was chosen (`release`, `branch` or `commit`), its URL, license, `source` (`spm` or `pod`) and dependencies.
 
 GitHub draws Mermaid diagrams in Markdown files, so you can paste the output into a README between ` ```mermaid ` fences.
+
+### open
+
+Opens the graph as a page in your browser. Your project is on the left and the deepest packages are on the right.
+
+```bash
+depview open
+depview open --output graph.html
+```
+
+- **Why is it here?** Choose a package, and every path to it from your project is highlighted. The panel next to it says who uses it directly, as `why` does.
+- **What if I remove it?** The packages that go away with it are crossed out; there are as many as `tree`'s `+N` says. If other packages use it too, the page marks the ones that must stop using it first.
+- **What brings in the most?** Your direct dependencies as bars, by the packages only they bring in, as in `stats`.
+- **Migration,** for projects with pods: each pod's status and next step, as in `migrate`. The page uses depview's own list and the answers `migrate` found in the last 24 hours, so run `depview migrate` first to have every pod checked.
+
+With more than 60 packages, the page starts with your direct dependencies. Choose one to see what's above and below it, or search for any package by name. The arrow keys move between packages, Return chooses one and Escape clears the choice.
+
+The page is one HTML file. It loads nothing from the network, sends nothing, and has no paths from your Mac in it, so you can send it to a teammate. It does have your project's name and the names, versions and web addresses of its packages. depview keeps it in `~/Library/Caches/depview`; `--output <file>` writes it where you want, without opening it.
 
 ### migrate
 
