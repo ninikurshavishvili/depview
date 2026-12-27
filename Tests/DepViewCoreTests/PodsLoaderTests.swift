@@ -42,6 +42,28 @@ struct PodsLoaderTests {
         #expect(myLib.children == ["SnapKit"])
     }
 
+    // US-01/AC9. CocoaPods copies :path from the Podfile to the lock file as it's written, "~" included.
+    @Test(arguments: [
+        ("/Users/name/Work/MyLib", "/Users/name/Work/MyLib"),
+        ("/Users/name/App/../MyLib/", "/Users/name/MyLib"),
+        ("~/Work/MyLib", NSHomeDirectory() + "/Work/MyLib"),
+    ])
+    func aPathOutsideTheProjectIsUsedAsItIs(path: String, expected: String) throws {
+        let folder = try podsProject(lockFile: localPod(at: path))
+        defer { removePodsProject(folder) }
+        let myLib = try #require(try PodsLoader().load(from: folder).nodes["MyLib"])
+        #expect(myLib.isLocal)
+        #expect(myLib.url == expected)
+    }
+
+    @Test(arguments: [("Modules/MyLib", "Modules/MyLib"), ("./MyLib", "MyLib"), ("Modules/~MyLib", "Modules/~MyLib")])
+    func aRelativePathStartsAtTheProject(path: String, expected: String) throws {
+        let folder = try podsProject(lockFile: localPod(at: path))
+        defer { removePodsProject(folder) }
+        let myLib = try #require(try PodsLoader().load(from: folder).nodes["MyLib"])
+        #expect(myLib.url == folder.appendingPathComponent(expected).path)
+    }
+
     @Test func aBranchPodKeepsItsCommit() throws {
         let folder = try podsProject("pods-external")
         defer { removePodsProject(folder) }
@@ -166,4 +188,21 @@ struct PodsLoaderTests {
             try PodsLoader().load(from: folder)
         }
     }
+}
+
+/// A Podfile.lock with one pod, MyLib, from the folder `path`.
+private func localPod(at path: String) -> String {
+    """
+    PODS:
+      - MyLib (1.0.0)
+
+    DEPENDENCIES:
+      - MyLib (from `\(path)`)
+
+    EXTERNAL SOURCES:
+      MyLib:
+        :path: "\(path)"
+
+    COCOAPODS: 1.16.2
+    """
 }

@@ -22,6 +22,10 @@ Nothing yet.
 
 Nothing yet.
 
+### Fixed
+
+- A local pod whose `:path` is absolute or starts with `~/` is read from that folder. depview looked for it inside the project, so `migrate` said to add a `Package.swift` to a folder that doesn't exist.
+
 ## 1.4.0 (2026-12-24)
 
 ### Added

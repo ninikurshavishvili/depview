@@ -58,12 +58,13 @@ Requirements: `FR-01`–`FR-04`, `NFR-01`, `NFR-03`
 | AC6 | Quoted entries (`- "GoogleUtilities/Environment (7.12.0)"`) | Parsed | Same result as unquoted |
 | AC7 | A file that isn't a lock file | Parsed | `DepViewError.unreadablePodfileLock(path:)` with a hint |
 | AC8 | The same file twice | Parsed | Identical graphs (deterministic order) |
+| AC9 | `MyLib` with `:path: "/Users/name/Work/MyLib"`, or `"~/Work/MyLib"` | Parsed | That folder, not one inside the project |
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
 | T-04 | Fixtures: `pods-tiny.lock`, `pods-firebase.lock` (subspecs), `pods-external.lock` (path, git branch, git commit), `pods-quoted.lock`, `pods-invalid.lock` | — | Done |
 | T-05 | `PodfileLock` reader for the YAML subset CocoaPods writes (top-level keys, `- item` lists, nested `- dep` lists, `key: value` maps) | `PodfileLockTests` | Done |
-| T-06 | `PodsLoader: GraphLoader` → `DependencyGraph` (root = project name) | `PodsLoaderTests` AC1, AC4, AC5, AC8 | Done |
+| T-06 | `PodsLoader: GraphLoader` → `DependencyGraph` (root = project name) | `PodsLoaderTests` AC1, AC4, AC5, AC8, AC9 | Done |
 | T-07 | Subspec grouping and `--subspecs` option in the core | AC2, AC3 | Done |
 | T-08 | New error case with message, hint and exit code 1 | `ErrorTests`, `PodsLoaderTests` AC7 | Done |
 

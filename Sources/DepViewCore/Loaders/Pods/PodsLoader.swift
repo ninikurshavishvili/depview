@@ -82,7 +82,7 @@ public struct PodsLoader: GraphLoader {
             return node(version: version, url: nil, pin: .release)
         case .path(let path):
             // Like a local Swift package: a folder on this Mac, which isn't pinned.
-            return node(version: nil, url: folder.appendingPathComponent(path).standardizedFileURL.path, pin: nil)
+            return node(version: nil, url: localFolder(path, in: folder).path, pin: nil)
         case .git(let url, let branch?, _, let commit):
             return node(version: branch, url: url, pin: .branch, commit: commit)
         case .git(let url, nil, _?, _):
@@ -94,6 +94,14 @@ public struct PodsLoader: GraphLoader {
             return node(version: version, url: url, pin: nil)
         }
     }
+}
+
+/// The folder a `:path` means. CocoaPods copies it from the Podfile to the lock file as it's
+/// written: from the project's folder, "/absolute" or "~/in the home folder".
+private func localFolder(_ path: String, in project: URL) -> URL {
+    let expanded = (path as NSString).expandingTildeInPath
+    let folder = expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : project.appendingPathComponent(path)
+    return folder.standardizedFileURL
 }
 
 /// The pod a subspec belongs to: "Firebase" for "Firebase/Analytics".
