@@ -363,12 +363,12 @@ Requirements: `FR-23`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-44 | `Dominators`: the packages that are there only because of one, not just how many | `DominatorsTests` US-14/AC1 | Backlog |
-| T-45 | `PageModel`: everything the page shows, computed in Swift; paths from this Mac left out | New `PageModelTests` US-13/AC4–AC6, US-14 | Backlog |
-| T-46 | `HTMLRenderer` and `Resources/page.html`, compiled in with `.embedInCode` | New `HTMLRendererTests` US-13/AC3, AC7, AC8, snapshot | Backlog |
-| T-47 | Page: graph, search, remove, brings in, migration | Manual on VLC and Eigen, recorded in the pull request | Backlog |
-| T-48 | `depview open` with `--output`; error with hint when the browser doesn't open | New `OpenCommandTests` US-13/AC1, AC2; `ErrorTests` | Backlog |
-| T-49 | README: "open" section and Features | — | Backlog |
+| T-44 | `Dominators`: the packages that are there only because of one, not just how many | `DominatorsTests` US-14/AC1 | Done |
+| T-45 | `PageModel`: everything the page shows, computed in Swift; paths from this Mac left out | New `PageModelTests` US-13/AC4–AC6, US-14 | Done |
+| T-46 | `HTMLRenderer` and `Resources/page.html`, compiled in with `.embedInCode` | New `HTMLRendererTests` US-13/AC3, AC7, AC8, snapshot | Done |
+| T-47 | Page: graph, search, remove, brings in, migration | Manual on VLC and Eigen, recorded in the pull request | Done |
+| T-48 | `depview open` with `--output`; error with hint when the browser doesn't open | New `OpenCommandTests` US-13/AC1, AC2; `ErrorTests` | Done |
+| T-49 | README: "open" section and Features | — | Done |
 
 ## M11 — Join and release v1.5.0
 

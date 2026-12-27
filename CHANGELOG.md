@@ -22,7 +22,10 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ### Interactive page (M10)
 
-Nothing yet.
+- `depview open` shows the graph as a page in your browser. Choose a package to see every path to it and who uses it directly, what goes away if you remove it, and what must stop using it first.
+- The page also shows which direct dependencies bring in the most, and for projects with pods, `migrate`'s status and next step for each. It uses depview's own list and the answers `migrate` found in the last 24 hours, never the network.
+- A project with more than 60 packages opens with its direct dependencies, and a search field finds any package. The page works with the keyboard, a screen reader and in dark mode.
+- The page is one HTML file that loads nothing from the network and has no paths from your Mac in it, so you can share it. `--output <file>` writes it without opening it.
 
 ### Fixed
 
