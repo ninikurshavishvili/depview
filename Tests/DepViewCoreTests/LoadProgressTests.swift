@@ -86,11 +86,11 @@ struct LoadProgressTests {
 
     // A line that wraps can't be cleared, so it's cut to the terminal's width.
     @Test func fitsOnOneRow() throws {
-        let probe = ProgressProbe(style: .ansi, width: 60)
+        let probe = ProgressProbe(style: .ansi, width: 63)
         probe.progress.begin(.downloading(project: "MyApp"))
         probe.wait(2)
         let line = "Swift is downloading MyApp's packages (2 s). The first run…"
-        #expect(line.count == 59)
+        #expect(line.count == 59)  // "The first run can…" would need 63, and one column stays free.
         #expect(probe.output == [clear + Style.ansi.dim(line)])
     }
 
@@ -109,5 +109,80 @@ struct LoadProgressTests {
         probe.wait(1)
         probe.progress.end()
         #expect(probe.output == [clear + Style.ansi.dim("Swift is reading the packages MyApp uses (2 s)."), clear])
+    }
+}
+
+/// Runs the depview binary that `swift test` builds, with a stand-in for `swift` that a shell
+/// script plays, so the runs take as long as the test wants and never touch the network.
+struct SlowRunTests {
+    private static let answer = """
+        {"identity": "app", "name": "App", "url": "/App", "version": "unspecified", "dependencies": []}
+        """
+
+    /// An App package, and depview ready to run `tree` on it with `script` as `swift`.
+    private func slowRun(swift script: String) throws -> (process: Process, app: URL) {
+        let folder = try temporaryFolder()
+        let app = folder.appendingPathComponent("App"), tools = folder.appendingPathComponent("bin")
+        for new in [app, tools] { try FileManager.default.createDirectory(at: new, withIntermediateDirectories: true) }
+        try Data().write(to: app.appendingPathComponent("Package.swift"))
+        let swift = tools.appendingPathComponent("swift")
+        try Data("#!/bin/sh\n\(script)\n".utf8).write(to: swift)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: swift.path)
+
+        let process = Process()
+        process.executableURL = try binary()
+        process.arguments = ["tree", app.path]
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = tools.path + ":/usr/bin:/bin"
+        environment["CFFIXED_USER_HOME"] = folder.path
+        process.environment = environment
+        return (process, app)
+    }
+
+    /// In the build folder, a few levels above the test resources, as in MigrateCommandTests.
+    private func binary() throws -> URL {
+        let folders = sequence(first: Bundle.module.bundleURL) { $0.deletingLastPathComponent() }.dropFirst().prefix(5)
+        return try #require(folders.map { $0.appendingPathComponent("depview") }.first {
+            var isFolder: ObjCBool = false
+            return FileManager.default.fileExists(atPath: $0.path, isDirectory: &isFolder) && !isFolder.boolValue
+        })
+    }
+
+    @Test func aSlowRunSaysWhatItWaitsForOnStderr() throws {
+        let (process, app) = try slowRun(swift: "echo 'Fetching https://github.com/dev/kit' >&2; sleep 3; echo '\(Self.answer)'")
+        defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let output = Pipe(), errors = Pipe()
+        process.standardOutput = output
+        process.standardError = errors
+        try process.run()
+        let printed = output.fileHandleForReading.readDataToEndOfFile()
+        let progress = errors.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        #expect(String(decoding: printed, as: UTF8.self) == "App  no dependencies\n")
+        #expect(String(decoding: progress, as: UTF8.self)
+                == "Swift is downloading App's packages. The first run can take a few minutes.\n")
+    }
+
+    // swift has a process group of its own, so without depview's help it would go on downloading.
+    @Test(.timeLimit(.minutes(1))) func stoppingDepviewStopsSwift() throws {
+        let (process, app) = try slowRun(swift: "echo $$ > pid; mv pid started; exec sleep 50")
+        defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let errors = Pipe()
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errors
+        try process.run()
+        let started = app.appendingPathComponent("started")
+        while !FileManager.default.fileExists(atPath: started.path) { usleep(20_000) }
+        let text = try String(contentsOf: started, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        let swift = try #require(pid_t(text))
+        #expect(kill(swift, 0) == 0)
+
+        process.interrupt()
+        process.waitUntilExit()
+        #expect(process.terminationReason == .uncaughtSignal)
+        #expect(process.terminationStatus == SIGINT)
+        #expect(kill(swift, 0) == -1)
+        // Nothing about the swift command that was cut short.
+        #expect(errors.fileHandleForReading.readDataToEndOfFile().isEmpty)
     }
 }

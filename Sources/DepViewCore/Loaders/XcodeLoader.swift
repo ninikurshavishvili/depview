@@ -12,6 +12,8 @@ public struct XcodeLoader: GraphLoader {
     var manifestReader: any ManifestReader = DumpPackageReader()
     /// For the pods in a Podfile.lock next to the project: show each subspec on its own.
     public var keepsSubspecs = false
+    /// Told when `swift` reads the packages' manifests. nil keeps quiet.
+    public var progress: LoadProgress?
 
     public init(derivedData: URL? = nil) {
         self.derivedData = derivedData
@@ -88,7 +90,7 @@ public struct XcodeLoader: GraphLoader {
 
         let readable = order.compactMap { id in found[id]?.folder.map { (id: id, folder: $0) } }
             .filter { FileManager.default.fileExists(atPath: $0.folder.path) }
-        let manifests = readManifests(readable)
+        let manifests = progress.during(.reading(project: name)) { readManifests(readable) }
         var loaded: [String: Manifest] = [:]
         for (id, result) in manifests {
             if case .success(let manifest) = result { loaded[id] = manifest }

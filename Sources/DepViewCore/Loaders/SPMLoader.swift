@@ -2,7 +2,12 @@ import Foundation
 
 /// Loads a Swift package's resolved dependencies with `swift package show-dependencies`.
 public struct SPMLoader: GraphLoader {
-    public init() {}
+    /// Told what `swift` does while it runs. nil keeps quiet.
+    public var progress: LoadProgress?
+
+    public init(progress: LoadProgress? = nil) {
+        self.progress = progress
+    }
 
     public func load(from folder: URL) throws -> DependencyGraph {
         var isFolder: ObjCBool = false
@@ -12,7 +17,12 @@ public struct SPMLoader: GraphLoader {
         guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("Package.swift").path) else {
             throw DepViewError.noPackageManifest(path: folder.path)
         }
-        let output = try SwiftCLI.run(["package", "show-dependencies", "--format", "json"], in: folder)
+        let project = folder.standardizedFileURL.lastPathComponent
+        let output = try progress.during(.downloading(project: project)) {
+            try SwiftCLI.run(["package", "show-dependencies", "--format", "json"], in: folder) { [progress] line in
+                progress?.swiftPrinted(line)
+            }
+        }
         // SwiftPM calls a branch or commit "unspecified"; Package.resolved says which it is.
         let pins = (try? Data(contentsOf: folder.appendingPathComponent("Package.resolved")))
             .flatMap(PackageResolved.pins(from:)) ?? []

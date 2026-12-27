@@ -43,16 +43,18 @@ public final class LoadProgress: @unchecked Sendable {
         self.write = write
     }
 
-    /// Shows progress until `body` is done.
+    /// Shows progress until `body` is done, or depview is stopped with Ctrl-C.
     func during<Result>(_ work: Work, _ body: () throws -> Result) rethrows -> Result {
         begin(work)
         let timer = DispatchSource.makeTimerSource(queue: .global())
         timer.schedule(deadline: .now() + Self.delay, repeating: 1)
         timer.setEventHandler { [self] in update() }
         timer.resume()
+        let interruption = Interruption.shared.add({ [self] in end() }, after: {})
         defer {
             timer.cancel()
             end()
+            Interruption.shared.remove(interruption)
         }
         return try body()
     }
@@ -141,7 +143,7 @@ public final class LoadProgress: @unchecked Sendable {
         String(String.UnicodeScalarView(name.unicodeScalars.filter { $0.properties.generalCategory != .control }))
     }
 
-    /// Cuts text to a number of columns, ending in "…". Counts two columns for anything that
+    /// Cuts text to a number of columns, after a whole word, ending in "…". Counts two columns for anything that
     /// isn't ASCII, because some of it is that wide.
     private static func fit(_ text: String, in width: Int) -> String {
         func columns(_ character: Character) -> Int { character.isASCII ? 1 : 2 }
@@ -153,6 +155,15 @@ public final class LoadProgress: @unchecked Sendable {
             guard used <= width else { break }
             result.append(character)
         }
+        if let lastSpace = result.lastIndex(of: " ") { result = String(result[..<lastSpace]) }
         return result + "…"
+    }
+}
+
+extension LoadProgress? {
+    /// Runs `body`, with progress if there's somewhere to show it.
+    func during<Result>(_ work: LoadProgress.Work, _ body: () throws -> Result) rethrows -> Result {
+        guard let self else { return try body() }
+        return try self.during(work, body)
     }
 }
