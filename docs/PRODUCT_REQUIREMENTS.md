@@ -53,6 +53,8 @@ new pods and versions on **December 2, 2026**.
 
 - Editing the `Podfile`, the Xcode project or `Package.swift`. depview reads;
   it never changes a project.
+- A Mac app, for now. The page from `depview open` comes first; an app can reuse
+  the same core later, and needs a paid Apple developer account to ship.
 - Running `pod install` or needing CocoaPods (Ruby) installed.
 - Carthage support (may come later as its own milestone).
 - Guessing. Anything depview can't confirm is reported as **unknown**.
@@ -78,6 +80,12 @@ new pods and versions on **December 2, 2026**.
 | FR-15 | `--fail-on <status>` exits 1 when any pod has that status, for CI. | US-07 |
 | FR-16 | A reproducible survey script runs `migrate --json` on a pinned list of open-source repositories and writes a results table. | US-08 |
 | FR-17 | Upstream pull requests that add Swift package support are tracked with link and status in `docs/survey/contributions.md`. | US-09 |
+| FR-18 | A Ready pod that a pod staying in CocoaPods depends on **waits** for that pod: `migrate` doesn't count it as able to move now, and names what it waits for. | US-10 |
+| FR-19 | `migrate --plan` prints the order to move in: which pods must move together because they share a dependency, then which blockers hold back the most pods. | US-11 |
+| FR-20 | When `swift` takes longer than two seconds, depview says on stderr what it's waiting for. | US-12 |
+| FR-21 | Reading a Swift package leaves its folder as it was: no new `.build`, and no new or changed `Package.resolved`. | US-12 |
+| FR-22 | `depview open` writes the graph as one HTML file that works without a network, and opens it in the browser. | US-13 |
+| FR-23 | The page answers: what uses this package, what goes away with it if it's removed, which dependencies bring in the most, and which pods can move. | US-13, US-14 |
 
 ### Migration statuses
 
@@ -95,12 +103,13 @@ new pods and versions on **December 2, 2026**.
 | ID | Requirement |
 | --- | --- |
 | NFR-01 | No new third-party dependencies unless a story justifies one. The Podfile.lock reader is a small, tested parser for the subset CocoaPods writes. |
-| NFR-02 | Offline by default for `tree`/`why`/`stats`/`export`. Only `migrate` uses the network, and says so. |
+| NFR-02 | Offline by default for `tree`/`why`/`stats`/`export`/`open`. Only `migrate` uses the network itself, and says so. For a Swift package, `swift package show-dependencies` downloads packages it doesn't have yet; depview says so too (`FR-20`). |
 | NFR-03 | Deterministic output: same input → byte-identical output (sorted), so snapshot tests and CI diffs work. |
 | NFR-04 | Network results are cached (`~/Library/Caches/depview`) for 24 hours; `--refresh` ignores the cache. |
 | NFR-05 | Builds with Xcode 16.0 (swift-tools-version 6.0) for Homebrew users, macOS 13+. |
 | NFR-06 | Never sends project contents anywhere. Only public names (pod name, repository URL) go to public endpoints; a pod from a private spec repository isn't looked up. |
 | NFR-07 | A medium project (about 60 pods) reports in under 10 s online with a warm cache, under 1 s offline. |
+| NFR-08 | The page from `depview open` loads nothing from the network, sends nothing, and contains no path from this Mac, so it's safe to share with a teammate. |
 
 ## Open questions
 
