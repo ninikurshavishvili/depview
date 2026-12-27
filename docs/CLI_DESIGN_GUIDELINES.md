@@ -27,9 +27,12 @@ ID (`D-nn`) to cite in reviews.
 | D-09 | **Every finding has a next step.** The migration report never lists a problem without saying what to do about it. |
 | D-10 | **Say when depview uses the network.** `migrate` prints one dim line first: `Checking 42 pods online (GitHub, CocoaPods CDN). --offline to skip.` |
 | D-11 | **80 columns.** Wrap or truncate with `…` so output fits a standard terminal; full values are in `--json`. |
-| D-12 | **Symbols with words.** `✓ Ready`, `~ Partial`, `✗ No SwiftPM`, `† Abandoned`, `⌂ Local`, `? Unknown`. No emoji. |
+| D-12 | **Symbols with words.** `✓ Ready`, `~ Partial`, `✗ No SwiftPM`, `† Abandoned`, `⌂ Local`, `? Unknown`. Ready pods that have to wait: `» Waiting`. No emoji. |
 | D-13 | **Help text is a sentence.** Every option's help says what it does, in the same voice as the README. |
 | D-14 | **Screenshots are real.** README images come from vhs tapes in `Assets/tapes`, run on a real open-source project. |
+| D-15 | **Never look frozen.** Work that takes longer than two seconds says on stderr what it's waiting for. Only a terminal gets a line that updates in place. |
+| D-16 | **"Can move now" means now.** Count a pod only when nothing that stays in CocoaPods still needs it. |
+| D-17 | **The page is a view of the same answers.** It uses the words, symbols and colour meanings of the terminal output, and never shows a number the commands don't. |
 
 ## Migration report: target layout
 
