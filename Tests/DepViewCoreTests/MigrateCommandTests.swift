@@ -171,6 +171,19 @@ struct MigrateCommandTests {
         #expect(run.errors.split(separator: "\n").first.map(String.init) == error)
     }
 
+    // US-10/AC7: a waiting pod is Ready to --fail-on, with the same exit codes as in 1.4.0.
+    @Test func failOnTreatsWaitingPodsAsReady() throws {
+        let folder = try podsProject("migrate-waiting")
+        defer { removePodsProject(folder) }
+        for status in MigrationStatus.allCases {
+            let run = try depview(["migrate", folder.path, "--offline", "--fail-on", status.rawValue])
+            #expect(run.exitCode == (status == .ready || status == .unknown ? 1 : 0), "\(status)")
+            #expect(run.output.hasPrefix("MyApp: 2 of 9 pods can move to Swift Package Manager now.\n5 more wait for other pods.\n"))
+        }
+        let ready = try depview(["migrate", folder.path, "--offline", "--fail-on", "ready"])
+        #expect(ready.errors.hasPrefix("Error: 7 pods are Ready: "))
+    }
+
     @Test func failOnAnUnknownStatusExitsWith64() throws {
         let run = try depview(["migrate", "--offline", "--fail-on", "broken"])
         #expect(run.exitCode == 64)

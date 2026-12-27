@@ -1,0 +1,136 @@
+{
+  "pods" : [
+    {
+      "nextStep" : "Look for a Package.swift in its repository.",
+      "packageURL" : null,
+      "pod" : "LegacyAnalytics",
+      "products" : [
+
+      ],
+      "reason" : "Not in depview's list, and not checked online",
+      "status" : "unknown",
+      "version" : "2.1.0",
+      "waitsFor" : [
+
+      ]
+    },
+    {
+      "nextStep" : "Look for a Package.swift in its repository.",
+      "packageURL" : null,
+      "pod" : "LegacyKit",
+      "products" : [
+
+      ],
+      "reason" : "Not in depview's list, and not checked online",
+      "status" : "unknown",
+      "version" : "1.4.0",
+      "waitsFor" : [
+
+      ]
+    },
+    {
+      "nextStep" : "Solve LegacyKit first. Then add github.com/danielgindi/Charts, product Charts, from 3.0.5. From 5.0.0 the pod and the product are called DGCharts.",
+      "packageURL" : "https://github.com/danielgindi/Charts",
+      "pod" : "Charts",
+      "products" : [
+        "Charts"
+      ],
+      "reason" : "github.com/danielgindi/Charts, product Charts",
+      "status" : "ready",
+      "version" : "3.0.5",
+      "waitsFor" : [
+        "LegacyKit"
+      ]
+    },
+    {
+      "nextStep" : "Solve LegacyAnalytics first. Then add github.com/firebase/firebase-ios-sdk, product FirebaseCrashlytics, from 10.18.0.",
+      "packageURL" : "https://github.com/firebase/firebase-ios-sdk",
+      "pod" : "Firebase",
+      "products" : [
+        "FirebaseCrashlytics"
+      ],
+      "reason" : "github.com/firebase/firebase-ios-sdk, product FirebaseCrashlytics",
+      "status" : "ready",
+      "version" : "10.18.0",
+      "waitsFor" : [
+        "LegacyAnalytics"
+      ]
+    },
+    {
+      "nextStep" : "Solve LegacyAnalytics first. Nothing to add: it comes with Firebase.",
+      "packageURL" : null,
+      "pod" : "FirebaseCore",
+      "products" : [
+
+      ],
+      "reason" : "comes with Firebase",
+      "status" : "ready",
+      "version" : "10.18.0",
+      "waitsFor" : [
+        "LegacyAnalytics"
+      ]
+    },
+    {
+      "nextStep" : "Solve LegacyAnalytics first. Nothing to add: it comes with Firebase.",
+      "packageURL" : null,
+      "pod" : "FirebaseCrashlytics",
+      "products" : [
+
+      ],
+      "reason" : "comes with Firebase",
+      "status" : "ready",
+      "version" : "10.18.0",
+      "waitsFor" : [
+        "LegacyAnalytics"
+      ]
+    },
+    {
+      "nextStep" : "Solve LegacyAnalytics first. Nothing to add: it comes with Firebase.",
+      "packageURL" : null,
+      "pod" : "GoogleUtilities",
+      "products" : [
+
+      ],
+      "reason" : "comes with Firebase",
+      "status" : "ready",
+      "version" : "7.12.0",
+      "waitsFor" : [
+        "LegacyAnalytics"
+      ]
+    },
+    {
+      "nextStep" : "Add github.com/Alamofire/Alamofire, product Alamofire, from 5.8.1.",
+      "packageURL" : "https://github.com/Alamofire/Alamofire",
+      "pod" : "Alamofire",
+      "products" : [
+        "Alamofire"
+      ],
+      "reason" : "github.com/Alamofire/Alamofire, product Alamofire",
+      "status" : "ready",
+      "version" : "5.8.1",
+      "waitsFor" : [
+
+      ]
+    },
+    {
+      "nextStep" : "Add github.com/Moya/Moya, product Moya, from 14.0.0.",
+      "packageURL" : "https://github.com/Moya/Moya",
+      "pod" : "Moya",
+      "products" : [
+        "Moya"
+      ],
+      "reason" : "github.com/Moya/Moya, product Moya",
+      "status" : "ready",
+      "version" : "14.0.0",
+      "waitsFor" : [
+
+      ]
+    }
+  ],
+  "project" : "MyApp",
+  "schemaVersion" : 1,
+  "summary" : {
+    "pods" : 9,
+    "ready" : 7
+  }
+}

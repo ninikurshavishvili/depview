@@ -163,6 +163,52 @@ struct MigrationRendererTests {
         #expect(short.hasPrefix("App: 1 of 3 pods can move to Swift Package Manager now. 1 more waits for A.\n\n"))
     }
 
+    // US-10/AC4: waiting pods have their own group before Ready. Four wait for the same pod, so
+    // they share a block, like Unknown pods (US-05/AC8).
+    @Test func textReportWithWaitingPods() throws {
+        let text = MigrationRenderer().text(try migrationReport("migrate-waiting"))
+        for line in text.split(separator: "\n") { #expect(line.count <= 80, "\(line)") }
+        try expectSnapshot(text, named: "migrate-waiting.migrate.txt")
+    }
+
+    // With --verbose, each one says what to add later.
+    @Test func verboseWaitingPodsKeepTheirRows() throws {
+        let text = MigrationRenderer(verbose: true).text(try migrationReport("migrate-waiting"))
+        #expect(!text.contains("each waits for"))
+        #expect(text.contains("  Firebase 10.18.0             waits for LegacyAnalytics\n"
+                              + "                               → Solve LegacyAnalytics first. Then add\n"))
+    }
+
+    @Test func twoPodsThatWaitForTheSamePodKeepTheirRows() {
+        let text = MigrationRenderer().text(waitingReport(ready: 0, blockers: ["A"], waiting: [("B", ["A"]), ("C", ["A"])]))
+        #expect(text.contains("» Waiting (2)\n  B 1.0.0  waits for A\n           → Next step.\n  C 1.0.0  waits for A\n"))
+    }
+
+    // D-04: a colour, with the symbol and the word.
+    @Test func waitingIsYellow() throws {
+        let text = MigrationRenderer(style: .ansi).text(try migrationReport("migrate-waiting"))
+        #expect(text.contains("\u{1B}[33m» Waiting (5)\u{1B}[0m"))
+    }
+
+    @Test func markdownReportWithWaitingPods() throws {
+        try expectSnapshot(MigrationRenderer.markdown(migrationReport("migrate-waiting")), named: "migrate-waiting.migrate.md")
+    }
+
+    // US-10/AC6: a waiting pod is still `ready`, and `waitsFor` says what holds it back.
+    @Test func jsonReportWithWaitingPods() throws {
+        let json = try MigrationRenderer.json(migrationReport("migrate-waiting"))
+        try expectSnapshot(json, named: "migrate-waiting.migrate.json")
+        let document = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let pods = try #require(document["pods"] as? [[String: Any]])
+        let charts = try #require(pods.first { $0["pod"] as? String == "Charts" })
+        #expect(charts["status"] as? String == "ready")
+        #expect(charts["waitsFor"] as? [String] == ["LegacyKit"])
+        let moya = try #require(pods.first { $0["pod"] as? String == "Moya" })
+        #expect(moya["waitsFor"] as? [String] == [])
+        // As in 1.4.0: every Ready pod, waiting or not.
+        #expect(document["summary"] as? [String: Int] == ["pods": 9, "ready": 7])
+    }
+
     // US-05/AC5.
     @Test func onlyReadyPodsPrintTheSummaryAndTheirLines() {
         #expect(MigrationRenderer().text(report([("Alamofire", .ready), ("Kingfisher", .ready)])) == """
@@ -201,7 +247,7 @@ struct MigrationRendererTests {
         let pods = try #require(document["pods"] as? [[String: Any]])
         #expect(pods.count == 12)
         for pod in pods {
-            #expect(Set(pod.keys) == ["pod", "version", "status", "reason", "packageURL", "products", "nextStep"])
+            #expect(Set(pod.keys) == ["pod", "version", "status", "reason", "packageURL", "products", "nextStep", "waitsFor"])
         }
         let myLib = try #require(pods.first { $0["pod"] as? String == "MyLib" })
         #expect(myLib["version"] is NSNull)
