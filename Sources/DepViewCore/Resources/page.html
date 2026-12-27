@@ -38,20 +38,33 @@ h3 { font-size: 13px; margin-top: 18px; }
 header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 14px 20px 10px; }
 header > :first-child { flex: 1 1 300px; min-width: 0; }
 
+#find { position: relative; flex: 0 1 290px; }
+#search { width: 100%; padding: 6px 11px; background: var(--card); border: 1px solid var(--quiet); border-radius: 7px; }
+#results {
+  position: absolute; z-index: 2; top: calc(100% + 5px); left: 0; right: 0; max-height: 340px; overflow: auto; padding: 5px;
+  background: var(--card); border: 1px solid var(--quiet); border-radius: 7px; box-shadow: 0 6px 22px rgb(0 0 0 / .22);
+}
+#results button { display: block; width: 100%; padding: 5px 8px; background: none; border: 0; border-radius: 5px; text-align: left; overflow-wrap: anywhere; }
+#results button:hover, #results button:focus { background: var(--ink); color: var(--back); }
+#results button:hover .quiet, #results button:focus .quiet { color: inherit; }
+#results p { padding: 5px 8px; }
+
 /* The graph, with what's known about the chosen package next to it. */
 main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
 #graph { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#hint { padding: 10px 20px; }
+#about { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 20px; min-height: 48px; }
 #canvas { flex: 1; min-height: 0; overflow: auto; }
 #stage { position: relative; }
 #stage svg { position: absolute; inset: 0; pointer-events: none; fill: none; stroke: var(--edge); }
 #stage svg .path { stroke: var(--ink); stroke-width: 2.5; }
 .box {
-  position: absolute; width: 190px; height: 44px; padding: 3px 9px 3px 10px; text-align: left;
+  position: absolute; scroll-margin: 20px; width: 196px; height: 44px; padding: 3px 9px 3px 10px; text-align: left;
   background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--quiet); border-radius: 7px;
 }
 .box span { display: block; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.box .name { font-weight: 600; }
+.box .name { font-weight: 600; display: flex; gap: 6px; }
+.box .name span:first-child { flex: 1; }
+.box .more { flex: none; font-size: 12px; font-weight: 400; color: var(--quiet); }
 .box .detail { font-size: 12px; color: var(--quiet); }
 .box:hover { border-color: var(--ink); }
 .local { border-left-color: var(--local); } .local .detail { color: var(--local); }
@@ -62,8 +75,7 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 .aside { background: var(--back); }
 .aside .name { font-weight: 400; color: var(--quiet); }
 .aside .detail { color: var(--quiet); }
-.path { border-color: var(--ink); }
-.box.path { box-shadow: 0 0 0 1px var(--ink); }
+.box.path { box-shadow: 0 0 0 2px var(--ink); }
 .box.chosen { background: var(--ink); border-color: var(--ink); }
 .box.chosen span { color: var(--back); }
 
@@ -87,11 +99,16 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 <body>
 <header>
   <div><h1 id="project">{{title}}</h1><p id="summary" class="quiet"></p></div>
+  <div id="find" role="search">
+    <label for="search" class="spoken">Find a package</label>
+    <input id="search" type="search" placeholder="Find a package" autocomplete="off" spellcheck="false">
+    <div id="results" hidden></div>
+  </div>
 </header>
 <noscript><p>This page needs JavaScript to draw the graph. It doesn't load anything from the network.</p></noscript>
 <main>
   <section id="graph" aria-label="Dependency graph">
-    <p id="hint" class="quiet"></p>
+    <div id="about"><p id="hint" class="quiet"></p><button id="clear" type="button" class="plain"></button></div>
     <div id="canvas"><div id="stage" role="group" aria-label="Packages. Arrow keys move, Return chooses, Escape clears."></div></div>
   </section>
   <aside id="details" aria-label="About the chosen package"></aside>
@@ -105,11 +122,15 @@ main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
 const page = JSON.parse(document.getElementById("data").textContent);
 const packages = page.packages;
 const byId = (id) => document.getElementById(id);
-const width = 190, height = 44, across = 74, down = 12, margin = 20;
+const width = 196, height = 44, across = 64, down = 11, margin = 20;
 
 let chosen = null;     // the chosen package's place in `packages`
 let cursor = 0;        // the box the Tab key goes to; the arrow keys move it
-let boxes = new Map(); // place → { x, y, element }
+let boxes = new Map(); // place → { column, x, y, element }
+
+/// A large graph shows only the direct dependencies until one is chosen, then only what's
+/// above and below that one.
+const showsOnlyDirect = () => page.startsCollapsed && chosen === null;
 
 function element(tag, properties = {}, ...children) {
   const made = document.createElement(tag);
@@ -121,6 +142,25 @@ function element(tag, properties = {}, ...children) {
 }
 
 // MARK: The graph
+
+function shownPackages() {
+  if (showsOnlyDirect()) return packages[0].uses;
+  const all = packages.map((_, index) => index);
+  if (!page.startsCollapsed) return all;
+  const above = new Set(packages[chosen].above);
+  return all.filter((index) => index === chosen || above.has(index) || packages[index].above.includes(chosen));
+}
+
+/// The direct dependencies of a large project, by name, in as many columns as fit. Lines
+/// between a few hundred boxes would only be noise.
+function layOutList(shown) {
+  const count = Math.max(1, Math.floor((byId("canvas").clientWidth - 2 * margin + down) / (width + down)));
+  const places = new Map(shown.map((index, at) => {
+    const column = at % count;
+    return [index, { column, x: margin + column * (width + down), y: margin + Math.floor(at / count) * (height + down) }];
+  }));
+  return { places, width: count * (width + down) - down + 2 * margin, height: Math.ceil(shown.length / count) * (height + down) - down + 2 * margin };
+}
 
 function layOut(shown) {
   const columns = new Map();
@@ -152,12 +192,13 @@ function look(index) {
 
 function drawGraph() {
   const hadFocus = byId("stage").contains(document.activeElement);
-  const layout = layOut(packages.map((_, index) => index));
+  const isList = showsOnlyDirect();
+  const layout = (isList ? layOutList : layOut)(shownPackages());
   const stage = byId("stage");
   stage.style.width = `${layout.width}px`;
   stage.style.height = `${layout.height}px`;
   boxes = layout.places;
-  if (!boxes.has(cursor)) cursor = chosen ?? 0;
+  if (!boxes.has(cursor)) cursor = chosen ?? [...boxes.keys()][0];
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", layout.width);
@@ -165,7 +206,7 @@ function drawGraph() {
   svg.setAttribute("aria-hidden", "true");
   const onPath = new Set(chosen === null ? [] : packages[chosen].above);
   const lines = [], strong = [];
-  for (const [index, from] of boxes) {
+  for (const [index, from] of isList ? [] : boxes) {
     for (const child of packages[index].uses) {
       const to = boxes.get(child);
       if (!to) continue;
@@ -181,25 +222,34 @@ function drawGraph() {
   svg.append(...lines, ...strong);
 
   // Column by column, so a screen reader goes from the project to the deepest packages.
-  const inOrder = [...boxes].sort(([, a], [, b]) => a.column - b.column || a.y - b.y);
+  const inOrder = isList ? [...boxes] : [...boxes].sort(([, a], [, b]) => a.column - b.column || a.y - b.y);
   stage.replaceChildren(svg, ...inOrder.map(([index, place]) => {
-    const { name, detail, kind } = packages[index];
+    const { name, detail, kind, goesToo } = packages[index];
     const { style, spoken } = look(index);
     const text = detail || "your project";
     const box = element("button", {
       type: "button", className: `box ${kind} ${style}`, title: `${name}\n${text}`, tabIndex: index === cursor ? 0 : -1,
-      "aria-pressed": index === chosen, "aria-label": [name, text, spoken].filter(Boolean).join(", "),
+      "aria-pressed": index === chosen, "aria-label": [name, text, goesToo.length ? `brings in ${goesToo.length}` : "", spoken].filter(Boolean).join(", "),
       onclick: () => choose(index === 0 ? null : index), onfocus: () => moveCursor(index),
-    }, element("span", { className: "name", textContent: name }), element("span", { className: "detail", textContent: text }));
+    }, element("span", { className: "name" }, element("span", { textContent: name }),
+      ...goesToo.length ? [element("span", { className: "more", textContent: `+${goesToo.length}` })] : []), element("span", { className: "detail", textContent: text }));
     box.style.left = `${place.x}px`;
     box.style.top = `${place.y}px`;
     place.element = box;
     return box;
   }));
   if (hadFocus) boxes.get(cursor).element.focus({ preventScroll: true });
-  byId("hint").textContent = chosen === null
-    ? "Choose a package to see every path to it from your project."
-    : `Every path from ${page.project} to ${packages[chosen].name} is highlighted.`;
+  drawHint();
+}
+
+function drawHint() {
+  let text = "Choose a package to see every path to it from your project.";
+  if (packages.length === 1) text = `${page.project} has no dependencies.`;
+  if (showsOnlyDirect()) text = `${page.project}'s direct dependencies. Choose one to see what's below it, or find any package by name.`;
+  if (chosen !== null) text = `Every path from ${page.project} to ${packages[chosen].name} is highlighted.`;
+  byId("hint").textContent = text;
+  byId("clear").hidden = chosen === null;
+  byId("clear").textContent = page.startsCollapsed ? "Show all direct dependencies" : "Clear";
 }
 
 function moveCursor(index) {
@@ -217,13 +267,14 @@ function neighbour(key) {
   const all = [...boxes.keys()].filter((index) => index !== cursor);
   if (key === "ArrowUp") return nearest(all.filter((index) => boxes.get(index).column === here.column && boxes.get(index).y < here.y));
   if (key === "ArrowDown") return nearest(all.filter((index) => boxes.get(index).column === here.column && boxes.get(index).y > here.y));
+  const right = nearest(all.filter((index) => boxes.get(index).column > here.column));
+  const left = nearest(all.filter((index) => boxes.get(index).column < here.column));
+  if (showsOnlyDirect()) return { ArrowRight: right, ArrowLeft: left, Home: [...boxes.keys()][0] }[key];
   if (key === "ArrowRight") {
-    return nearest(packages[cursor].uses.filter((index) => boxes.has(index)))
-      ?? nearest(all.filter((index) => boxes.get(index).column > here.column));
+    return nearest(packages[cursor].uses.filter((index) => boxes.has(index))) ?? right;
   }
   if (key === "ArrowLeft") {
-    return nearest(packages[cursor].usedBy.filter((index) => boxes.has(index)))
-      ?? nearest(all.filter((index) => boxes.get(index).column < here.column));
+    return nearest(packages[cursor].usedBy.filter((index) => boxes.has(index))) ?? left;
   }
   return key === "Home" ? 0 : undefined;
 }
@@ -261,6 +312,12 @@ function title(item) {
   return parts;
 }
 
+/// The panel's answer in a sentence, for a screen reader.
+function spokenAnswer(item) {
+  const users = item.usedBy.map((index) => packages[index].name).join(", ");
+  return [`${item.name}.`, ...item.why, item.usedBy.length > 1 ? `Used directly by ${users}.` : ""].join(" ");
+}
+
 function drawDetails() {
   if (chosen === null) {
     byId("details").replaceChildren(element("h2", { textContent: "Why is it here?" }),
@@ -270,6 +327,53 @@ function drawDetails() {
   const item = packages[chosen];
   byId("details").replaceChildren(...title(item), ...sentences(item.why), ...chips("Used directly by", item.usedBy), ...chips("Uses", item.uses));
 }
+
+// MARK: Search
+
+function closeResults() {
+  byId("results").hidden = true;
+}
+
+byId("search").addEventListener("input", () => {
+  const text = byId("search").value.trim().toLowerCase();
+  if (!text) return closeResults();
+  const name = (index) => packages[index].name.toLowerCase();
+  // Names that start with it first; otherwise the order stays by name.
+  const found = packages.map((_, index) => index).filter((index) => name(index).includes(text))
+    .sort((a, b) => name(b).startsWith(text) - name(a).startsWith(text) || a - b);
+  byId("results").replaceChildren(...found.map((index) => element("button", {
+    type: "button", onclick: () => {
+      byId("search").value = "";
+      closeResults();
+      choose(index === 0 ? null : index);
+      boxes.get(cursor)?.element.focus({ preventScroll: true });
+    },
+  }, packages[index].name, element("span", { className: "quiet", textContent: "  " + packages[index].detail }))));
+  if (!found.length) byId("results").append(element("p", { className: "quiet", textContent: `No package with “${text}” in its name.` }));
+  byId("results").hidden = false;
+  byId("status").textContent = found.length ? `${found.length} found. Down arrow to choose.` : "No package found.";
+});
+
+byId("find").addEventListener("keydown", (event) => {
+  const list = [...byId("results").querySelectorAll("button")];
+  const at = list.indexOf(document.activeElement);
+  if (event.key === "Escape") {
+    // Only the search closes; the chosen package stays.
+    event.stopPropagation();
+    byId("search").value = "";
+    closeResults();
+    byId("search").focus();
+  } else if (event.key === "Enter" && at < 0) {
+    if (!byId("results").hidden) list[0]?.click();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const next = at + (event.key === "ArrowDown" ? 1 : -1);
+    (next < 0 ? byId("search") : list[Math.min(next, list.length - 1)])?.focus();
+  }
+});
+document.addEventListener("click", (event) => {
+  if (!byId("find").contains(event.target)) closeResults();
+});
 
 // MARK: Choosing
 
@@ -287,12 +391,16 @@ function choose(index) {
     byId("status").textContent = "Nothing chosen.";
   } else {
     boxes.get(index).element.scrollIntoView({ block: "nearest", inline: "nearest" });
-    byId("status").textContent = [packages[index].name + ".", ...packages[index].why].join(" ");
+    byId("status").textContent = spokenAnswer(packages[index]);
   }
 }
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && chosen !== null) choose(null);
+});
+byId("clear").addEventListener("click", () => {
+  choose(null);
+  boxes.get(cursor).element.focus({ preventScroll: true });
 });
 window.addEventListener("resize", drawGraph);
 

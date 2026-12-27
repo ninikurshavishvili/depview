@@ -42,7 +42,8 @@ struct PageModelTests {
     // US-13/AC4: who uses it directly, in why's words.
     @Test func saysWhyInWhysWords() throws {
         #expect(try package("d", in: diamond).why == ["Only c uses it directly, so that's where to remove d."])
-        #expect(try package("c", in: diamond).why == ["Used directly by a and b."])
+        #expect(try package("c", in: diamond).why == [])
+        #expect(names(try package("c", in: diamond).usedBy, in: diamond) == ["a", "b"])
         #expect(try package("e", in: diamond).why == ["app uses it directly."])
 
         let chain = PageModel(graph: makeGraph(root: "app", edges: ["app": ["a"], "a": ["b"], "b": ["c"], "c": []]))
@@ -50,22 +51,16 @@ struct PageModelTests {
                                                     "Only b uses it directly, so that's where to remove c."])
     }
 
-    @Test func theUsageSentenceIsTheOneWhyPrints() throws {
+    @Test func saysWhatWhyPrints() throws {
         let graph = try SPMLoader.parse(fixture("spm-medium"))
         let page = PageModel(graph: graph)
         for shown in page.packages.dropFirst() {
-            let printed = WhyRenderer().render(try WhyQuery().run(shown.name, in: graph))
-            #expect(printed.contains(try #require(shown.why.last)), "\(shown.name)")
+            let result = try WhyQuery().run(shown.name, in: graph)
+            #expect(Set(names(shown.usedBy, in: page)) == Set(result.usedBy.map(\.name)))
+            if shown.usedBy.count == 1 {
+                #expect(WhyRenderer().render(result).contains(try #require(shown.why.last)), "\(shown.name)")
+            }
         }
-    }
-
-    @Test func aLongListOfUsersIsCut() throws {
-        var edges = ["app": (1...8).map { "u\($0)" }, "x": []]
-        for user in 1...8 { edges["u\(user)"] = ["x"] }
-        let page = PageModel(graph: makeGraph(root: "app", edges: edges))
-        #expect(try package("x", in: page).why == ["Used directly by u1, u2, u3, u4, u5 and 3 more."])
-        #expect(try package("x", in: page).usedBy.count == 8)
-        #expect(try package("x", in: page).removal.first == "u1, u2, u3, u4, u5 and 3 more must stop using it first.")
     }
 
     // US-14/AC1: the same count as tree's +N.
