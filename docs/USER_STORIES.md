@@ -285,12 +285,12 @@ Requirements: `FR-19`
 
 | Task | Description | Tests | Status |
 | --- | --- | --- | --- |
-| T-33 | `waitsFor` in `MigrationAdvisor` and `MigrationItem` | `MigrationAdvisorTests` US-10/AC1–AC3, AC8 | Backlog |
-| T-34 | Waiting group, summary line, Markdown and JSON | `MigrationRendererTests`, `MigrateCommandTests` US-10/AC4–AC7 | Backlog |
-| T-35 | `MigrationPlan`: steps and blockers, pure, from the report and the graph | New `MigrationPlanTests` US-11/AC1–AC5 | Backlog |
-| T-36 | `--plan`, in text and Markdown | `MigrateCommandTests` US-11/AC6 | Backlog |
-| T-37 | Mapping entries for the Firebase subspecs depview doesn't cover yet, like `Firebase/Functions` and `Firebase/Performance`, each with a `sourceLink` that was opened | `MappingTableTests` | Backlog |
-| T-38 | README "migrate" text. Not the screenshot: M11 records it | — | Backlog |
+| T-33 | `waitsFor` in `MigrationAdvisor` and `MigrationItem` | `MigrationAdvisorTests` US-10/AC1–AC3, AC8 | Done |
+| T-34 | Waiting group, summary line, Markdown and JSON | `MigrationRendererTests`, `MigrateCommandTests` US-10/AC4–AC7 | Done |
+| T-35 | `MigrationPlan`: steps and blockers, pure, from the report and the graph | New `MigrationPlanTests` US-11/AC1–AC5 | Done |
+| T-36 | `--plan`, in text and Markdown | `MigrateCommandTests` US-11/AC6 | Done |
+| T-37 | Mapping entries for the Firebase subspecs depview doesn't cover yet, like `Firebase/Functions` and `Firebase/Performance`, each with a `sourceLink` that was opened | `MappingTableTests` | Done |
+| T-38 | README "migrate" text. Not the screenshot: M11 records it | — | Done |
 
 ## M9 — Progress on slow runs
 

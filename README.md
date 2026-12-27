@@ -204,7 +204,7 @@ When three or more pods are Unknown for the same reason, or wait for the same po
 
 #### What to move first
 
-`depview migrate --plan` turns the report into steps, each small enough for a pull request of its own. This is the plan for another lock file in depview's tests, with `--offline`:
+`depview migrate --plan` turns the report into steps that can each be a pull request of their own. This is the plan for another lock file in depview's tests, with `--offline`:
 
 ```text
 MyApp: 2 of 9 pods can move to Swift Package Manager now.

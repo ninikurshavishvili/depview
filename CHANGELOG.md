@@ -6,7 +6,13 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ### Migration order (M8)
 
-Nothing yet.
+- `depview migrate` counts only the pods that can move now. A pod with a Swift package waits while a pod that stays in CocoaPods still needs it, because the library would be in the app twice. ProteGO-Safe's 26 of 27 was really 12, with 14 waiting for Firebase.
+- Waiting pods have their own group, `» Waiting`, before Ready, in the text and in Markdown, and say which pod to solve first. The summary says how many wait, and for what.
+- The JSON gains `waitsFor` for each pod: the pods that hold it back, sorted by name. Waiting pods come before the other ready ones, and their `nextStep` starts with what to solve. `status` stays `ready`, `summary.ready` still counts every ready pod, and `--fail-on` works as before.
+- `depview migrate --plan` prints the order to move in: the pods that can move now, in small steps, with the pods that share a dependency together, then the pods to solve, the ones that hold back the most first. `--markdown` makes it a checklist.
+- depview's list covers ten more Firebase subspecs: AnalyticsWithoutAdIdSupport, AppCheck, AppDistribution, Database, DynamicLinks, Functions, InAppMessaging, Installations, MLModelDownloader and Performance. With Functions covered, all 27 of ProteGO-Safe's pods can move.
+- A repository address too long for its column stays whole, on a line that fits in 80 columns.
+- Pods that depend on each other in a circle get the same report on every run.
 
 ### Progress (M9)
 
