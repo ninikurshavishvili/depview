@@ -19,7 +19,7 @@ let package = Package(
             ]
         ),
         // Compiled into the binary, since the Homebrew formula installs only the binary.
-        .target(name: "DepViewCore", resources: [.embedInCode("Resources/pod-spm-map.json")]),
+        .target(name: "DepViewCore", resources: [.embedInCode("Resources/pod-spm-map.json"), .embedInCode("Resources/page.html")]),
         .testTarget(
             name: "DepViewCoreTests",
             dependencies: ["DepViewCore"],

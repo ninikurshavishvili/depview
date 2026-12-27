@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{policy}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="depview">
+<title>{{title}} · depview</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --back: #f6f6f4; --card: #ffffff; --ink: #1c1c1e; --quiet: #5e5e63; --line: #d3d3d0; --edge: #b9b9b6;
+  --local: #a3139a; --release: #0b6a86; --unreleased: #855600; --gone: #b3261e; --good: #1d7434;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --back: #161618; --card: #232326; --ink: #f3f3f1; --quiet: #a9a9ae; --line: #414146; --edge: #55555b;
+    --local: #f093e8; --release: #74cfe6; --unreleased: #e9c25c; --gone: #ff8f85; --good: #7ed492;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; height: 100vh; display: flex; flex-direction: column;
+  background: var(--back); color: var(--ink); font: 14px/1.45 -apple-system, system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--release); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1 { font-size: 20px; overflow-wrap: anywhere; }
+h2 { font-size: 17px; overflow-wrap: anywhere; }
+h3 { font-size: 13px; margin-top: 18px; }
+.quiet { color: var(--quiet); }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 14px 20px 10px; }
+header > :first-child { flex: 1 1 300px; min-width: 0; }
+
+/* The graph, with what's known about the chosen package next to it. */
+main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+#graph { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#hint { padding: 10px 20px; }
+#canvas { flex: 1; min-height: 0; overflow: auto; }
+#stage { position: relative; }
+#stage svg { position: absolute; inset: 0; pointer-events: none; fill: none; stroke: var(--edge); }
+#stage svg .path { stroke: var(--ink); stroke-width: 2.5; }
+.box {
+  position: absolute; width: 190px; height: 44px; padding: 3px 9px 3px 10px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--quiet); border-radius: 7px;
+}
+.box span { display: block; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.box .name { font-weight: 600; }
+.box .detail { font-size: 12px; color: var(--quiet); }
+.box:hover { border-color: var(--ink); }
+.local { border-left-color: var(--local); } .local .detail { color: var(--local); }
+.release { border-left-color: var(--release); } .release .detail { color: var(--release); }
+.unreleased { border-left-color: var(--unreleased); } .unreleased .detail { color: var(--unreleased); }
+.project { border-left-color: var(--ink); }
+/* Quiet text, not see-through: it has to stay readable. */
+.aside { background: var(--back); }
+.aside .name { font-weight: 400; color: var(--quiet); }
+.aside .detail { color: var(--quiet); }
+.path { border-color: var(--ink); }
+.box.path { box-shadow: 0 0 0 1px var(--ink); }
+.box.chosen { background: var(--ink); border-color: var(--ink); }
+.box.chosen span { color: var(--back); }
+
+#details { flex: 0 0 330px; overflow: auto; padding: 18px 20px 28px; background: var(--card); border-left: 1px solid var(--line); }
+#details p { margin-top: 8px; }
+#details a { color: var(--release); overflow-wrap: anywhere; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chips button, .plain {
+  background: var(--back); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; text-align: left; overflow-wrap: anywhere;
+}
+.chips button:hover, .plain:hover { border-color: var(--ink); }
+
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100vh; }
+  main { flex-direction: column; }
+  #canvas { max-height: 65vh; }
+  #details { flex: none; border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="project">{{title}}</h1><p id="summary" class="quiet"></p></div>
+</header>
+<noscript><p>This page needs JavaScript to draw the graph. It doesn't load anything from the network.</p></noscript>
+<main>
+  <section id="graph" aria-label="Dependency graph">
+    <p id="hint" class="quiet"></p>
+    <div id="canvas"><div id="stage" role="group" aria-label="Packages. Arrow keys move, Return chooses, Escape clears."></div></div>
+  </section>
+  <aside id="details" aria-label="About the chosen package"></aside>
+</main>
+<p id="status" class="spoken" role="status"></p>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+"use strict";
+// depview works everything out before it writes this page; this script only lays it out and
+// shows it. Names go in as text, never as HTML.
+const page = JSON.parse(document.getElementById("data").textContent);
+const packages = page.packages;
+const byId = (id) => document.getElementById(id);
+const width = 190, height = 44, across = 74, down = 12, margin = 20;
+
+let chosen = null;     // the chosen package's place in `packages`
+let cursor = 0;        // the box the Tab key goes to; the arrow keys move it
+let boxes = new Map(); // place → { x, y, element }
+
+function element(tag, properties = {}, ...children) {
+  const made = document.createElement(tag);
+  for (const [name, value] of Object.entries(properties)) {
+    if (name.includes("-")) made.setAttribute(name, value); else made[name] = value;
+  }
+  made.append(...children);
+  return made;
+}
+
+// MARK: The graph
+
+function layOut(shown) {
+  const columns = new Map();
+  for (const index of shown) {
+    const column = packages[index].column;
+    if (!columns.has(column)) columns.set(column, []);
+    columns.get(column).push(index);
+  }
+  const step = height + down;
+  const tallest = Math.max(...[...columns.values()].map((column) => column.length)) * step - down;
+  // Short graphs sit around the middle; in one that scrolls, everything starts at the top.
+  const centered = tallest + 2 * margin <= byId("canvas").clientHeight;
+  const places = new Map();
+  [...columns.keys()].sort((a, b) => a - b).forEach((key, column) => {
+    const inColumn = columns.get(key).sort((a, b) => packages[a].row - packages[b].row);
+    const top = margin + (centered ? (tallest - (inColumn.length * step - down)) / 2 : 0);
+    inColumn.forEach((index, row) => places.set(index, { column, x: margin + column * (width + across), y: top + row * step }));
+  });
+  return { places, width: columns.size * (width + across) - across + 2 * margin, height: tallest + 2 * margin };
+}
+
+/// How each box looks for the chosen package: its class, and the words that say the same.
+function look(index) {
+  if (chosen === null) return { style: "" };
+  if (index === chosen) return { style: "chosen", spoken: "chosen" };
+  if (packages[chosen].above.includes(index)) return { style: "path", spoken: `on a path to ${packages[chosen].name}` };
+  return { style: "aside" };
+}
+
+function drawGraph() {
+  const hadFocus = byId("stage").contains(document.activeElement);
+  const layout = layOut(packages.map((_, index) => index));
+  const stage = byId("stage");
+  stage.style.width = `${layout.width}px`;
+  stage.style.height = `${layout.height}px`;
+  boxes = layout.places;
+  if (!boxes.has(cursor)) cursor = chosen ?? 0;
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", layout.width);
+  svg.setAttribute("height", layout.height);
+  svg.setAttribute("aria-hidden", "true");
+  const onPath = new Set(chosen === null ? [] : packages[chosen].above);
+  const lines = [], strong = [];
+  for (const [index, from] of boxes) {
+    for (const child of packages[index].uses) {
+      const to = boxes.get(child);
+      if (!to) continue;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const x1 = from.x + width, y1 = from.y + height / 2, x2 = to.x, y2 = to.y + height / 2;
+      const bend = Math.max(across / 2, Math.abs(x2 - x1) / 2);
+      line.setAttribute("d", `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
+      const highlighted = onPath.has(index) && (child === chosen || onPath.has(child));
+      if (highlighted) line.setAttribute("class", "path");
+      (highlighted ? strong : lines).push(line);
+    }
+  }
+  svg.append(...lines, ...strong);
+
+  // Column by column, so a screen reader goes from the project to the deepest packages.
+  const inOrder = [...boxes].sort(([, a], [, b]) => a.column - b.column || a.y - b.y);
+  stage.replaceChildren(svg, ...inOrder.map(([index, place]) => {
+    const { name, detail, kind } = packages[index];
+    const { style, spoken } = look(index);
+    const text = detail || "your project";
+    const box = element("button", {
+      type: "button", className: `box ${kind} ${style}`, title: `${name}\n${text}`, tabIndex: index === cursor ? 0 : -1,
+      "aria-pressed": index === chosen, "aria-label": [name, text, spoken].filter(Boolean).join(", "),
+      onclick: () => choose(index === 0 ? null : index), onfocus: () => moveCursor(index),
+    }, element("span", { className: "name", textContent: name }), element("span", { className: "detail", textContent: text }));
+    box.style.left = `${place.x}px`;
+    box.style.top = `${place.y}px`;
+    place.element = box;
+    return box;
+  }));
+  if (hadFocus) boxes.get(cursor).element.focus({ preventScroll: true });
+  byId("hint").textContent = chosen === null
+    ? "Choose a package to see every path to it from your project."
+    : `Every path from ${page.project} to ${packages[chosen].name} is highlighted.`;
+}
+
+function moveCursor(index) {
+  const before = boxes.get(cursor);
+  if (before?.element) before.element.tabIndex = -1;
+  cursor = index;
+  boxes.get(index).element.tabIndex = 0;
+}
+
+/// The nearest box in a direction. Left and right follow the lines when there are any.
+function neighbour(key) {
+  const here = boxes.get(cursor);
+  const distance = (index) => Math.abs(boxes.get(index).y - here.y) + Math.abs(boxes.get(index).x - here.x);
+  const nearest = (list) => list.sort((a, b) => distance(a) - distance(b))[0];
+  const all = [...boxes.keys()].filter((index) => index !== cursor);
+  if (key === "ArrowUp") return nearest(all.filter((index) => boxes.get(index).column === here.column && boxes.get(index).y < here.y));
+  if (key === "ArrowDown") return nearest(all.filter((index) => boxes.get(index).column === here.column && boxes.get(index).y > here.y));
+  if (key === "ArrowRight") {
+    return nearest(packages[cursor].uses.filter((index) => boxes.has(index)))
+      ?? nearest(all.filter((index) => boxes.get(index).column > here.column));
+  }
+  if (key === "ArrowLeft") {
+    return nearest(packages[cursor].usedBy.filter((index) => boxes.has(index)))
+      ?? nearest(all.filter((index) => boxes.get(index).column < here.column));
+  }
+  return key === "Home" ? 0 : undefined;
+}
+
+byId("stage").addEventListener("keydown", (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const next = neighbour(event.key);
+  if (next === undefined) return;
+  event.preventDefault();
+  boxes.get(next).element.focus();
+  boxes.get(next).element.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+
+// MARK: The chosen package
+
+function chips(title, list) {
+  if (!list.length) return [];
+  return [element("h3", { textContent: title }), element("ul", { className: "chips" }, ...list.map((index) =>
+    element("li", {}, element("button", {
+      type: "button", textContent: packages[index].name, onclick: () => choose(index === 0 ? null : index),
+    }))))];
+}
+
+function sentences(list) {
+  return list.map((text) => element("p", { textContent: text }));
+}
+
+function title(item) {
+  const about = [item.detail, item.license].filter(Boolean).join(" · ");
+  const parts = [element("h2", { textContent: item.name }), element("p", { className: "quiet", textContent: about })];
+  if (item.link) {
+    const link = element("a", { href: item.link, target: "_blank", rel: "noopener noreferrer", textContent: item.link.replace(/^https?:\/\//, "") });
+    parts.push(element("p", {}, link));
+  }
+  return parts;
+}
+
+function drawDetails() {
+  if (chosen === null) {
+    byId("details").replaceChildren(element("h2", { textContent: "Why is it here?" }),
+      element("p", { textContent: "Choose a package to see what brings it in, who uses it directly, and what it uses." }));
+    return;
+  }
+  const item = packages[chosen];
+  byId("details").replaceChildren(...title(item), ...sentences(item.why), ...chips("Used directly by", item.usedBy), ...chips("Uses", item.uses));
+}
+
+// MARK: Choosing
+
+function draw() {
+  drawGraph();
+  drawDetails();
+}
+
+function choose(index) {
+  chosen = index;
+  if (index !== null) cursor = index;
+  draw();
+  byId("details").scrollTop = 0;
+  if (index === null) {
+    byId("status").textContent = "Nothing chosen.";
+  } else {
+    boxes.get(index).element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    byId("status").textContent = [packages[index].name + ".", ...packages[index].why].join(" ");
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && chosen !== null) choose(null);
+});
+window.addEventListener("resize", drawGraph);
+
+byId("summary").textContent = page.summary;
+draw();
+</script>
+</body>
+</html>
