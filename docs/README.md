@@ -9,10 +9,11 @@ them has a bug: fix the code, or update the document in the same pull request.
 | Document | Answers |
 | --- | --- |
 | [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) | What depview does today, the CocoaPods goal, `FR-`/`NFR-` requirements |
-| [USER_STORIES.md](USER_STORIES.md) | Milestones `M0`–`M7`, stories `US-`, acceptance criteria, tasks `T-`, status |
+| [USER_STORIES.md](USER_STORIES.md) | Milestones `M0`–`M11`, stories `US-`, acceptance criteria, tasks `T-`, status |
 | [CLI_DESIGN_GUIDELINES.md](CLI_DESIGN_GUIDELINES.md) | How depview's output looks and reads (`D-` rules) |
 | [ENGINEERING_GUIDELINES.md](ENGINEERING_GUIDELINES.md) | Architecture, testing, network rules, release steps |
 | [AUTOMATED_COMMITS.md](AUTOMATED_COMMITS.md) | Commit rules, the planned commit log for every milestone, the daily routine |
+| [PLAN_1_5_0.md](PLAN_1_5_0.md) | How three chats build v1.5.0 at the same time, and which files each may change |
 
 ## Order of precedence
 

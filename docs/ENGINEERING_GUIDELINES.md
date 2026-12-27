@@ -15,11 +15,11 @@ Sources/
 │   │   ├── ProjectDetector.swift
 │   │   ├── SPMLoader.swift, XcodeLoader.swift, Xcode/…
 │   │   └── Pods/                NEW (M1): PodfileLock.swift, PodsLoader.swift
-│   ├── Queries/                 Graph → answers (Dominators, WhyQuery, GraphStats)
+│   ├── Queries/                 Graph → answers (Dominators, WhyQuery, GraphStats; NEW (M10): PageModel)
 │   │   └── Migration/           NEW (M3): MigrationStatus, MigrationAdvisor, MappingTable
 │   ├── Network/                 NEW (M4): HTTPClient, Fetcher, PodspecSource, GitHubChecks, OnlineChecks, FactsCache
-│   ├── Renderers/               Answers → text/JSON/Mermaid/DOT (+ MigrationRenderer)
-│   └── Resources/               NEW (M3): pod-spm-map.json, compiled in with resources: [.embedInCode(…)]
+│   ├── Renderers/               Answers → text/JSON/Mermaid/DOT (+ MigrationRenderer; NEW (M10): HTMLRenderer)
+│   └── Resources/               NEW (M3): pod-spm-map.json, (M10) page.html, compiled in with resources: [.embedInCode(…)]
 └── depview/                     ArgumentParser commands only: thin
 Tests/DepViewCoreTests/          Swift Testing + Fixtures/ snapshots
 ```
@@ -85,6 +85,8 @@ Tests/DepViewCoreTests/          Swift Testing + Fixtures/ snapshots
 - Branch per milestone: `feat/pods-loader`, `feat/pods-graph`,
   `feat/migrate-offline`, `feat/migrate-online`, `release/v1.3.0`,
   `docs/survey`.
+- Milestones built at the same time each get their own worktree and change only
+  the files their plan gives them, as in [PLAN_1_5_0.md](PLAN_1_5_0.md).
 - Pull request per milestone, merged with **Rebase and merge** so every commit
   lands on `main`. See [AUTOMATED_COMMITS.md](AUTOMATED_COMMITS.md).
 - Update `CHANGELOG.md` (Unreleased) and the story status in
