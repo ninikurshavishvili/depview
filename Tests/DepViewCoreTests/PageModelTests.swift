@@ -72,21 +72,21 @@ struct PageModelTests {
                 == ["combine-schedulers", "swift-clocks", "swift-concurrency-extras", "swift-issue-reporting"])
         #expect(TreeRenderer().render(graph).contains("swift-dependencies 1.17.2  +\(dependencies.goesToo.count)\n"))
         #expect(dependencies.blockers.isEmpty)
-        #expect(dependencies.removal == ["Remove it from Medium, and 4 packages go away with it."])
-        #expect(try package("e", in: diamond).removal == ["Remove it from app, and only e goes away."])
+        #expect(dependencies.removal == "Remove it from Medium, and 4 packages go away with it.")
+        #expect(try package("e", in: diamond).removal == "Remove it from app, and only e goes away.")
     }
 
     // US-14/AC2
     @Test func saysWhoMustStopUsingItFirst() throws {
         let shared = try package("c", in: diamond)
         #expect(names(shared.blockers, in: diamond) == ["a", "b"])
-        #expect(shared.removal == ["a and b must stop using it first.", "Then 1 package goes away with it."])
+        #expect(shared.removal == "After that, 1 package goes away with it.")
 
         // Direct, and used by another package too.
         let page = PageModel(graph: makeGraph(root: "app", edges: ["app": ["a", "b"], "a": ["b"], "b": []]))
         let both = try package("b", in: page)
-        #expect(names(both.blockers, in: page) == ["a"])
-        #expect(both.removal == ["app and a must stop using it first.", "Then only b goes away."])
+        #expect(names(both.blockers, in: page) == ["app", "a"])
+        #expect(both.removal == "After that, only b goes away.")
     }
 
     // US-14/AC3: the bars stats draws, without its limit of five.
@@ -178,7 +178,7 @@ struct PageModelTests {
         #expect(names(try package("a", in: page).above, in: page) == ["app", "b"])
         // b goes away with a, so it isn't in the way.
         #expect(try package("a", in: page).blockers.isEmpty)
-        #expect(try package("a", in: page).removal == ["Remove it from app, and 2 packages go away with it."])
+        #expect(try package("a", in: page).removal == "Remove it from app, and 2 packages go away with it.")
     }
 
     @Test func aProjectWithoutDependencies() {

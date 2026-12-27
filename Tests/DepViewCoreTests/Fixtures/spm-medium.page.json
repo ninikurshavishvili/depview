@@ -20,9 +20,7 @@
       ],
       "kind" : "project",
       "name" : "Medium",
-      "removal" : [
-
-      ],
+      "removal" : "",
       "row" : 0,
       "usedBy" : [
 
@@ -51,10 +49,7 @@
       "license" : "license unknown",
       "link" : "https://github.com/pointfreeco/combine-schedulers",
       "name" : "combine-schedulers",
-      "removal" : [
-        "swift-dependencies must stop using it first.",
-        "Then only combine-schedulers goes away."
-      ],
+      "removal" : "After that, only combine-schedulers goes away.",
       "row" : 0,
       "usedBy" : [
         4
@@ -84,10 +79,7 @@
       "license" : "license unknown",
       "link" : "https://github.com/pointfreeco/swift-clocks",
       "name" : "swift-clocks",
-      "removal" : [
-        "swift-dependencies must stop using it first.",
-        "Then only swift-clocks goes away."
-      ],
+      "removal" : "After that, only swift-clocks goes away.",
       "row" : 1,
       "usedBy" : [
         4
@@ -121,10 +113,7 @@
       "license" : "license unknown",
       "link" : "https://github.com/pointfreeco/swift-concurrency-extras",
       "name" : "swift-concurrency-extras",
-      "removal" : [
-        "combine-schedulers, swift-clocks and swift-dependencies must stop using it first.",
-        "Then only swift-concurrency-extras goes away."
-      ],
+      "removal" : "After that, only swift-concurrency-extras goes away.",
       "row" : 0,
       "usedBy" : [
         1,
@@ -157,9 +146,7 @@
       "license" : "license unknown",
       "link" : "https://github.com/pointfreeco/swift-dependencies",
       "name" : "swift-dependencies",
-      "removal" : [
-        "Remove it from Medium, and 4 packages go away with it."
-      ],
+      "removal" : "Remove it from Medium, and 4 packages go away with it.",
       "row" : 0,
       "usedBy" : [
         0
@@ -195,10 +182,7 @@
       "license" : "license unknown",
       "link" : "https://github.com/pointfreeco/swift-issue-reporting",
       "name" : "swift-issue-reporting",
-      "removal" : [
-        "combine-schedulers, swift-clocks and swift-dependencies must stop using it first.",
-        "Then only swift-issue-reporting goes away."
-      ],
+      "removal" : "After that, only swift-issue-reporting goes away.",
       "row" : 1,
       "usedBy" : [
         1,
