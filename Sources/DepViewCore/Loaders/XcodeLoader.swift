@@ -90,7 +90,7 @@ public struct XcodeLoader: GraphLoader {
 
         let readable = order.compactMap { id in found[id]?.folder.map { (id: id, folder: $0) } }
             .filter { FileManager.default.fileExists(atPath: $0.folder.path) }
-        let manifests = progress.during(.reading(project: name)) { readManifests(readable) }
+        let manifests = progress.whileReading(name) { readManifests(readable) }
         var loaded: [String: Manifest] = [:]
         for (id, result) in manifests {
             if case .success(let manifest) = result { loaded[id] = manifest }

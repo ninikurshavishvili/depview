@@ -4,16 +4,8 @@ import Foundation
 ///
 /// Loaders report to it and never print. The command decides where the text goes: a terminal
 /// gets a line that updates in place and disappears before the answer; anything else, like a
-/// CI log, gets the line once.
+/// CI log, gets a line once, and a second one if a download starts after it.
 public final class LoadProgress: @unchecked Sendable {
-    /// What `swift` is doing, and for which project.
-    enum Work: Equatable, Sendable {
-        /// Downloading a Swift package's dependencies.
-        case downloading(project: String)
-        /// Reading the packages Xcode already downloaded for a project.
-        case reading(project: String)
-    }
-
     static let delay: TimeInterval = 2
 
     private let style: Style
@@ -23,10 +15,11 @@ public final class LoadProgress: @unchecked Sendable {
 
     // Lines from swift, the timer and the end of the work come from different threads.
     private let lock = NSLock()
-    private var work: Work?
+    private var project: String?
     private var started: TimeInterval = 0
     private var fetching: [String] = []
-    private var hasPrinted = false
+    private var isDownloading = false
+    private var lastPrinted: String?
 
     /// - Parameters:
     ///   - style: `.ansi` updates one line in place; `.plain` prints it once, without control characters.
@@ -43,9 +36,10 @@ public final class LoadProgress: @unchecked Sendable {
         self.write = write
     }
 
-    /// Shows progress until `body` is done, or depview is stopped with Ctrl-C.
-    func during<Result>(_ work: Work, _ body: () throws -> Result) rethrows -> Result {
-        begin(work)
+    /// Shows progress while `body` reads a project's packages, until it's done or depview is
+    /// stopped with Ctrl-C.
+    func whileReading<Result>(_ project: String, _ body: () throws -> Result) rethrows -> Result {
+        begin(project)
         let timer = DispatchSource.makeTimerSource(queue: .global())
         timer.schedule(deadline: .now() + Self.delay, repeating: 1)
         timer.setEventHandler { [self] in update() }
@@ -59,25 +53,32 @@ public final class LoadProgress: @unchecked Sendable {
         return try body()
     }
 
-    func begin(_ work: Work) {
+    func begin(_ project: String) {
         lock.withLock {
-            self.work = work
+            self.project = project
             started = clock()
             fetching = []
-            hasPrinted = false
+            isDownloading = false
+            lastPrinted = nil
         }
     }
 
     /// Takes a line `swift` printed. "Fetching <address>" and "Fetched <address> (1.2s)" tell
-    /// which packages are on their way; other lines don't matter here.
+    /// which packages are on their way; "from cache" at the end, or a folder as the address, means
+    /// nothing is downloaded. Other lines don't matter here.
     func swiftPrinted(_ line: String) {
         let words = line.split(separator: " ")
-        guard words.count > 1 else { return }
-        let package = Self.packageName(at: words[1])
+        // The address isn't always the second word: "Downloading binary artifact <address>".
+        guard let address = words.dropFirst().first(where: { $0.contains("/") }) else { return }
+        let package = Self.packageName(at: address)
+        let isOnThisMac = line.hasSuffix(" from cache") || address.hasPrefix("/")
         lock.withLock {
             switch words[0] {
-            case "Fetching", "Updating": fetching.append(package)
-            case "Fetched", "Updated": fetching.removeAll { $0 == package }
+            case "Fetching", "Downloading":
+                fetching.append(package)
+                if !isOnThisMac { isDownloading = true }
+            case "Updating": fetching.append(package)
+            case "Fetched", "Downloaded", "Updated": fetching.removeAll { $0 == package }
             default: break
             }
         }
@@ -86,50 +87,48 @@ public final class LoadProgress: @unchecked Sendable {
     /// Prints or updates the line, if it's time for it.
     func update() {
         lock.withLock {
-            guard let work else { return }
+            guard let project else { return }
             let seconds = clock() - started
             guard seconds >= Self.delay else { return }
             if style.isEnabled {
-                // One column stays free, so the cursor doesn't move to the next row.
-                let line = Self.line(for: work, seconds: Int(seconds), package: fetching.first, width: width() - 1)
+                let line = lineInPlace(for: project, seconds: Int(seconds))
                 write(Self.clearLine + style.dim(line))
-            } else if !hasPrinted {
-                write(Self.line(for: work) + "\n")
+                lastPrinted = line
+            } else {
+                let (first, rest) = sentences(for: project)
+                let line = "\(first).\(rest)"
+                if line != lastPrinted { write(line + "\n") }
+                lastPrinted = line
             }
-            hasPrinted = true
         }
     }
 
     /// Clears the line in a terminal. Nothing gets printed after this.
     func end() {
         lock.withLock {
-            if work != nil && hasPrinted && style.isEnabled { write(Self.clearLine) }
-            work = nil
+            if project != nil && lastPrinted != nil && style.isEnabled { write(Self.clearLine) }
+            project = nil
         }
     }
 
     /// Back to the start of the row, then erase it.
     private static let clearLine = "\r\u{1B}[2K"
 
-    private static func line(for work: Work) -> String {
-        sentences(for: work).joined()
+    /// "downloading" only once `swift` has said so: a run can also be slow because it compiles
+    /// manifests, and for Xcode projects nothing is ever downloaded.
+    private func sentences(for project: String) -> (first: String, rest: String) {
+        isDownloading
+            ? ("Swift is downloading \(Self.printable(project))'s packages", " The first run can take a few minutes.")
+            : ("Swift is reading \(Self.printable(project))'s packages", "")
     }
 
     /// With the seconds and the package after the first sentence, so a narrow terminal cuts
     /// off the part that never changes.
-    private static func line(for work: Work, seconds: Int, package: String?, width: Int) -> String {
-        let (first, rest) = (sentences(for: work)[0].dropLast(), sentences(for: work).dropFirst().joined())
-        let details = ["\(seconds) s", package].compactMap { $0 }.joined(separator: ", ")
-        return fit("\(first) (\(details)).\(rest)", in: width)
-    }
-
-    private static func sentences(for work: Work) -> [String] {
-        switch work {
-        case .downloading(let project):
-            ["Swift is downloading \(printable(project))'s packages.", " The first run can take a few minutes."]
-        case .reading(let project):
-            ["Swift is reading the packages \(printable(project)) uses."]
-        }
+    private func lineInPlace(for project: String, seconds: Int) -> String {
+        let (first, rest) = sentences(for: project)
+        let details = ["\(seconds) s", fetching.first].compactMap { $0 }.joined(separator: ", ")
+        // One column stays free, so the cursor doesn't move to the next row.
+        return Self.fit("\(first) (\(details)).\(rest)", in: width() - 1)
     }
 
     /// The last part of a package's address: "swift-nio" for https://github.com/apple/swift-nio.git.
@@ -162,8 +161,8 @@ public final class LoadProgress: @unchecked Sendable {
 
 extension LoadProgress? {
     /// Runs `body`, with progress if there's somewhere to show it.
-    func during<Result>(_ work: LoadProgress.Work, _ body: () throws -> Result) rethrows -> Result {
+    func whileReading<Result>(_ project: String, _ body: () throws -> Result) rethrows -> Result {
         guard let self else { return try body() }
-        return try self.during(work, body)
+        return try self.whileReading(project, body)
     }
 }

@@ -31,7 +31,7 @@ struct LoadProgressTests {
 
     @Test(arguments: [Style.plain, .ansi]) func quickRunsPrintNothing(style: Style) {
         let probe = ProgressProbe(style: style)
-        probe.progress.begin(.downloading(project: "MyApp"))
+        probe.progress.begin("MyApp")
         probe.progress.swiftPrinted("Fetching https://github.com/apple/swift-nio.git")
         probe.wait(1.9)
         probe.progress.end()
@@ -40,25 +40,58 @@ struct LoadProgressTests {
 
     @Test func printsOnceWithoutATerminal() {
         let probe = ProgressProbe(style: .plain)
-        probe.progress.begin(.downloading(project: "MyApp"))
-        probe.wait(2)
+        probe.progress.begin("MyApp")
         probe.progress.swiftPrinted("Fetching https://github.com/apple/swift-nio.git")
+        probe.wait(2)
+        probe.progress.swiftPrinted("Fetching https://github.com/apple/swift-log.git")
         probe.wait(1)
         probe.wait(60)
         probe.progress.end()
         #expect(probe.output == ["Swift is downloading MyApp's packages. The first run can take a few minutes.\n"])
     }
 
+    // SwiftPM can take longer than two seconds before it starts to download.
+    @Test func aDownloadThatStartsLateGetsItsOwnLine() {
+        let probe = ProgressProbe(style: .plain)
+        probe.progress.begin("MyApp")
+        probe.wait(2)
+        probe.wait(1)
+        probe.progress.swiftPrinted("Fetching https://github.com/apple/swift-nio.git")
+        probe.wait(1)
+        probe.progress.swiftPrinted("Fetched https://github.com/apple/swift-nio.git (1.25s)")
+        probe.wait(1)
+        #expect(probe.output == ["Swift is reading MyApp's packages.\n",
+                                 "Swift is downloading MyApp's packages. The first run can take a few minutes.\n"])
+    }
+
+    @Test(arguments: [
+        ("Fetching https://github.com/apple/swift-nio.git", true),
+        ("Downloading binary artifact https://example.com/Kit.xcframework.zip", true),
+        ("Fetching https://github.com/apple/swift-nio.git from cache", false),
+        ("Fetching binary artifact https://example.com/Kit.xcframework.zip from cache", false),
+        ("Fetching /Users/dev/Kit", false),
+        ("Updating https://github.com/apple/swift-nio.git", false),
+        ("Computing version for https://github.com/apple/swift-nio.git", false),
+    ])
+    func saysDownloadingOnlyForDownloads(line: String, isDownload: Bool) throws {
+        let probe = ProgressProbe(style: .plain)
+        probe.progress.begin("MyApp")
+        probe.progress.swiftPrinted(line)
+        probe.wait(2)
+        #expect(probe.output.count == 1)
+        #expect(try #require(probe.output.first).hasPrefix("Swift is \(isDownload ? "downloading" : "reading") MyApp's packages."))
+    }
+
     @Test func updatesInPlaceInATerminal() {
         let probe = ProgressProbe(style: .ansi)
-        probe.progress.begin(.downloading(project: "MyApp"))
+        probe.progress.begin("MyApp")
         probe.wait(2)
         probe.progress.swiftPrinted("Fetching https://github.com/apple/swift-nio.git")
         probe.wait(1.5)
         probe.progress.end()
         let rest = " The first run can take a few minutes."
         #expect(probe.output == [
-            clear + Style.ansi.dim("Swift is downloading MyApp's packages (2 s)." + rest),
+            clear + Style.ansi.dim("Swift is reading MyApp's packages (2 s)."),
             clear + Style.ansi.dim("Swift is downloading MyApp's packages (3 s, swift-nio)." + rest),
             clear,
         ])
@@ -67,7 +100,7 @@ struct LoadProgressTests {
     // Several packages download at once. The one that started first is the one to wait for.
     @Test func showsAPackageThatIsStillOnItsWay() throws {
         let probe = ProgressProbe(style: .ansi)
-        probe.progress.begin(.downloading(project: "MyApp"))
+        probe.progress.begin("MyApp")
         for line in ["Fetching https://github.com/apple/swift-nio.git", "Fetching git@github.com:dev/kit.git",
                      "[1/70889] Fetching swift-nio, kit", "Fetching /Users/dev/Local",
                      "Fetched https://github.com/apple/swift-nio.git (1.25s)", "", "{"] {
@@ -86,29 +119,30 @@ struct LoadProgressTests {
 
     // A line that wraps can't be cleared, so it's cut to the terminal's width.
     @Test func fitsOnOneRow() throws {
-        let probe = ProgressProbe(style: .ansi, width: 63)
-        probe.progress.begin(.downloading(project: "MyApp"))
+        let probe = ProgressProbe(style: .ansi, width: 68)
+        probe.progress.begin("MyApp")
+        probe.progress.swiftPrinted("Fetching https://github.com/dev/kit")
         probe.wait(2)
-        let line = "Swift is downloading MyApp's packages (2 s). The first run…"
-        #expect(line.count == 59)  // "The first run can…" would need 63, and one column stays free.
+        let line = "Swift is downloading MyApp's packages (2 s, kit). The first run…"
+        #expect(line.count == 64)  // "The first run can…" would need 68, and one column stays free.
         #expect(probe.output == [clear + Style.ansi.dim(line)])
     }
 
     @Test func controlCharactersInNamesArentPrinted() {
         let probe = ProgressProbe(style: .plain)
-        probe.progress.begin(.reading(project: "My\u{1B}[2JApp\n"))
+        probe.progress.begin("My\u{1B}[2JApp\n")
         probe.wait(2)
-        #expect(probe.output == ["Swift is reading the packages My[2JApp uses.\n"])
+        #expect(probe.output == ["Swift is reading My[2JApp's packages.\n"])
     }
 
     @Test func nothingIsPrintedAfterTheEnd() {
         let probe = ProgressProbe(style: .ansi)
-        probe.progress.begin(.reading(project: "MyApp"))
+        probe.progress.begin("MyApp")
         probe.wait(2)
         probe.progress.end()
         probe.wait(1)
         probe.progress.end()
-        #expect(probe.output == [clear + Style.ansi.dim("Swift is reading the packages MyApp uses (2 s)."), clear])
+        #expect(probe.output == [clear + Style.ansi.dim("Swift is reading MyApp's packages (2 s)."), clear])
     }
 }
 

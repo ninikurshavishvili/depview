@@ -300,7 +300,7 @@ depview doesn't run `pod` or read the `Podfile`. If there's no `Podfile.lock`, r
 
 ## How it works
 
-- **The first run:** for a Swift package, SwiftPM downloads the dependencies it doesn't have yet, which can take a few minutes in a large project. After two seconds depview says so on stderr; in a terminal the line shows the time and the package on its way, and disappears before the answer. Ctrl-C stops the download too.
+- **The first run:** for a Swift package, SwiftPM downloads the dependencies it doesn't have yet, which can take a few minutes in a large project. After two seconds depview says on stderr whether SwiftPM is downloading packages or only reading them; in a terminal the line shows the time and the package on its way, and disappears before the answer. Ctrl-C stops the download too.
 - **Your project stays as it is:** a package that has a `.build` folder is read with it, so nothing is downloaded again. For any other package, depview keeps the downloads in `~/Library/Caches/depview/packages` for the next run; you can delete that folder at any time. SwiftPM may write `Package.resolved` while it runs, and depview puts it back as it was.
 - **Every path goes through:** depview builds the graph's [dominator tree](https://en.wikipedia.org/wiki/Dominator_(graph_theory)) with Cooper, Harvey and Kennedy's *A Simple, Fast Dominance Algorithm*, the same idea compilers use for control flow. A package's chain of dominators is the list of packages that every path from your project to it has to pass through.
 - **`+N`:** the number of packages a dependency dominates, meaning the packages you can only reach through it.
