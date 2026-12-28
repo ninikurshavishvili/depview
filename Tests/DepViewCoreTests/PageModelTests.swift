@@ -224,6 +224,21 @@ struct PageModelTests {
         }
     }
 
+    // T-50, D-16: a pod that has to wait isn't in the Ready group, and says what it waits for.
+    @Test func waitingPodsHaveTheirOwnGroup() throws {
+        let migration = try #require(try pods(lockFile: try lockFile("migrate-waiting")).migration)
+        let report = try migrationReport("migrate-waiting")
+        #expect(migration.summary == "MyApp: 2 of 9 pods can move to Swift Package Manager now. 5 more wait for other pods.")
+        #expect(migration.groups.map(\.label) == ["? Unknown", "» Waiting", "✓ Ready"])
+        #expect(migration.groups.map(\.count) == [2, report.waiting.count, report.canMoveNowCount])
+        #expect(migration.groups.map(\.isWaiting) == [false, true, false])
+
+        let charts = try #require(migration.groups[1].advice.first { $0.pods[0].name == "Charts" })
+        #expect(charts.reason == "waits for LegacyKit")
+        #expect(charts.nextStep.hasPrefix("Solve LegacyKit first. Then add "))
+        #expect(charts.link == "https://github.com/danielgindi/Charts")
+    }
+
     @Test func podsLeadToTheirPlaceInTheGraph() throws {
         let page = try pods(lockFile: try lockFile("migrate-mixed"))
         for pod in try #require(page.migration).groups.flatMap(\.advice).flatMap(\.pods) {
