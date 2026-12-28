@@ -36,8 +36,9 @@ public enum ProjectDetector: Sendable {
             return .swiftPackage(url)
         }
 
-        let contents = (try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil,
-                                                             options: .skipsHiddenFiles)) ?? []
+        // By path, because that follows a link to a folder; the call that takes a URL doesn't.
+        let contents = ((try? fileManager.contentsOfDirectory(atPath: url.path)) ?? [])
+            .filter { !$0.hasPrefix(".") }.map { url.appendingPathComponent($0) }
         for pathExtension in ["xcworkspace", "xcodeproj"] {
             let matches = contents.filter { $0.pathExtension == pathExtension }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
