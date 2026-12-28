@@ -214,7 +214,7 @@ Requirements: `FR-16`
 | Task | Description | Status |
 | --- | --- | --- |
 | T-28 | Choose the repository list (public, maintained, `Podfile.lock` committed), pin SHAs | Done |
-| T-29 | Survey script and results write-up | Backlog |
+| T-29 | Survey script and results write-up | In progress: the script is done, the results wait for v1.5.0 |
 | T-30 | LinkedIn post draft in `docs/survey/linkedin-post.md` | Backlog |
 
 ## M7 — Contribute upstream
