@@ -1,7 +1,7 @@
 # Records Assets/migrate.png for the README, at 2x so it stays sharp on Retina screens.
 # Before running it:
-#   - put depview 1.4.0 or later on your PATH
-#   - git clone --depth 1 https://github.com/ProteGO-Safe/ios.git ~/Developer/ProteGO-Safe
+#   - put depview 1.5.0 or later on your PATH
+#   - git clone --depth 1 https://github.com/videolan/vlc-ios.git ~/Developer/vlc-ios
 # Then, from the depview folder: vhs Assets/tapes/migrate.tape
 # The window is wider than the other tapes' so the report's 80 columns fit.
 
@@ -12,7 +12,7 @@ Set FontFamily "Menlo"
 Set FontSize 40
 Set LineHeight 1.2
 Set Width 2200
-Set Height 3160
+Set Height 2880
 Set Padding 56
 Set Theme "Catppuccin Mocha"
 Set WindowBar Colorful
@@ -26,7 +26,7 @@ Set WaitPattern /❯\s*$/
 Hide
 Type `exec env -i HOME="$HOME" PATH="$PATH" TERM="$TERM" LANG=en_US.UTF-8 CFFIXED_USER_HOME="$(mktemp -d)" zsh -f`
 Enter
-Type `PROMPT='%F{blue}ProteGO-Safe%f %F{magenta}❯%f ' && cd ~/Developer/ProteGO-Safe && clear`
+Type `PROMPT='%F{blue}vlc-ios%f %F{magenta}❯%f ' && cd ~/Developer/vlc-ios && clear`
 Enter
 Show
 
