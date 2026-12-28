@@ -15,12 +15,12 @@ Testing test, named in the task.
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Done |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | **v1.4.0** | Done |
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
-| M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
+| M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | In progress |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
 | M8 | `migrate` tells what moves now and what waits; `--plan` | US-10, US-11 | — | Done |
 | M9 | Slow runs say what they're doing and leave no files | US-12 | — | Done |
 | M10 | `depview open`: the graph as an interactive page | US-13, US-14 | — | Done |
-| M11 | Join the three and release | — | **v1.5.0** | In progress |
+| M11 | Join the three and release | — | **v1.5.0** | Done |
 
 M5 ships before M4: `migrate` is useful offline, and the README already explains
 it, so people get it in v1.3.0. The online checks follow in v1.4.0.
@@ -214,7 +214,7 @@ Requirements: `FR-16`
 | Task | Description | Status |
 | --- | --- | --- |
 | T-28 | Choose the repository list (public, maintained, `Podfile.lock` committed), pin SHAs | Done |
-| T-29 | Survey script and results write-up | In progress: the script is done, the results wait for v1.5.0 |
+| T-29 | Survey script and results write-up | In progress: the script is done, the results come next |
 | T-30 | LinkedIn post draft in `docs/survey/linkedin-post.md` | Backlog |
 
 ## M7 — Contribute upstream
@@ -378,4 +378,4 @@ Requirements: `FR-23`
 | T-51 | Run all commands on VLC, Element, Eigen and a Swift package; compare `migrate`'s numbers with the page | Done |
 | T-52 | Record `migrate.png` again and add an image of the page (`D-14`) | Done |
 | T-53 | Sort the CHANGELOG, update the Roadmap and "Coming next", version string | Done |
-| T-54 | Tag `v1.5.0`, GitHub release, Homebrew formula, after Nini's OK | Backlog |
+| T-54 | Tag `v1.5.0`, GitHub release, Homebrew formula, after Nini's OK | Done |
