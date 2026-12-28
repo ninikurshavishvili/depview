@@ -4,32 +4,32 @@ Every notable change to depview. Versions follow [Semantic Versioning](https://s
 
 ## Unreleased
 
-### Migration order (M8)
+## 1.5.0 (2026-12-28)
 
-- `depview migrate` counts only the pods that can move now. A pod with a Swift package waits while a pod that stays in CocoaPods still needs it, because the library would be in the app twice. ProteGO-Safe's 26 of 27 was really 12, with 14 waiting for Firebase.
-- Waiting pods have their own group, `» Waiting`, before Ready, in the text and in Markdown, and say which pod to solve first. The summary says how many wait, and for what.
-- The JSON gains `waitsFor` for each pod: the pods that hold it back, sorted by name. Waiting pods come before the other ready ones, and their `nextStep` starts with what to solve. `status` stays `ready`, `summary.ready` still counts every ready pod, and `--fail-on` works as before.
-- `depview migrate --plan` prints the order to move in: the pods that can move now, in small steps, with the pods that share a dependency together, then the pods to solve, the ones that hold back the most first. `--markdown` makes it a checklist.
-- depview's list covers ten more Firebase subspecs: AnalyticsWithoutAdIdSupport, AppCheck, AppDistribution, Database, DynamicLinks, Functions, InAppMessaging, Installations, MLModelDownloader and Performance. With Functions covered, all 27 of ProteGO-Safe's pods can move.
-- A repository address too long for its column stays whole, on a line that fits in 80 columns.
-- Pods that depend on each other in a circle get the same report on every run.
-
-### Progress (M9)
-
-- When `swift` takes longer than two seconds, depview says on stderr what it's waiting for, and "downloading" only when SwiftPM really downloads. In a terminal the line shows the seconds and the package on its way, and disappears before the answer. In a pipe, a CI log or with `NO_COLOR` it prints once, with a second line if a download starts later. stdout is the same as before.
-- Reading a Swift package leaves its folder as it was. A package without `.build` gets its downloads kept in `~/Library/Caches/depview/packages`, for the next run too; before, depview left a new `.build` in the project. `Package.resolved` is put back as it was, or removed if there was none.
-- Fixed: after Ctrl-C, `swift` went on downloading in the background. Now it stops together with depview.
-
-### Interactive page (M10)
+### Added
 
 - `depview open` shows the graph as a page in your browser. Choose a package to see every path to it and who uses it directly, what goes away if you remove it, and what must stop using it first.
 - The page also shows which direct dependencies bring in the most, and for projects with pods, `migrate`'s status and next step for each. It uses depview's own list and the answers `migrate` found in the last 24 hours, never the network.
-- A project with more than 60 packages opens with its direct dependencies, and a search field finds any package. The page works with the keyboard, a screen reader and in dark mode.
+- A project with more than 60 packages opens with its direct dependencies, and a search field finds any package. The page works with the keyboard and in dark mode, and has labels for screen readers.
 - The page is one HTML file that loads nothing from the network and has no paths from your Mac in it, so you can share it. `--output <file>` writes it without opening it.
+- `depview migrate --plan` prints the order to move in: the pods that can move now, in small steps, with the pods that share a dependency together, then the pods to solve, the ones that hold back the most first. `--markdown` makes it a checklist.
+- The JSON gains `waitsFor` for each pod: the pods that hold it back, sorted by name. Waiting pods come before the other ready ones, and their `nextStep` starts with what to solve. `status` stays `ready`, `summary.ready` still counts every ready pod, and `--fail-on` works as before.
+- depview's list covers ten more Firebase subspecs: AnalyticsWithoutAdIdSupport, AppCheck, AppDistribution, Database, DynamicLinks, Functions, InAppMessaging, Installations, MLModelDownloader and Performance. With Functions covered, all 27 of ProteGO-Safe's pods can move.
+- When `swift` takes longer than two seconds, depview says on stderr what it's waiting for, and "downloading" only when SwiftPM really downloads. In a terminal the line shows the seconds and the package on its way, and disappears before the answer. In a pipe, a CI log or with `NO_COLOR` it prints once, with a second line if a download starts later. stdout is the same as before.
+
+### Changed
+
+- `depview migrate` counts only the pods that can move now. A pod with a Swift package waits while a pod that stays in CocoaPods still needs it, because the library would be in the app twice. ProteGO-Safe's 26 of 27 was really 12, with 14 waiting for Firebase.
+- Waiting pods have their own group, `» Waiting`, before Ready, in the text, in Markdown and on the page, and say which pod to solve first. The summary says how many wait, and for what.
+- Reading a Swift package leaves its folder as it was. A package without `.build` gets its downloads kept in `~/Library/Caches/depview/packages`, for the next run too; before, depview left a new `.build` in the project. `Package.resolved` is put back as it was, or removed if there was none.
+- A repository address too long for its column stays whole, on a line that fits in 80 columns.
 
 ### Fixed
 
+- After Ctrl-C, `swift` went on downloading in the background. Now it stops together with depview.
 - A local pod whose `:path` is absolute or starts with `~/` is read from that folder. depview looked for it inside the project, so `migrate` said to add a `Package.swift` to a folder that doesn't exist.
+- A link to a project's folder shows the whole project. For an app with pods, depview left out its Swift packages.
+- Pods that depend on each other in a circle get the same report on every run.
 
 ## 1.4.0 (2026-12-24)
 

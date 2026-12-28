@@ -36,7 +36,7 @@ Still on CocoaPods? [`depview migrate`](#migrate) tells you which pods can move 
 - **A picture you can click.** `depview open` shows the graph in your browser: every path to a package, what goes away if you remove it, and which pods can move. It's one file that works offline.
 - **Xcode projects too.** It reads `.xcodeproj` and `.xcworkspace` files, local packages included, without building or changing anything.
 - **CocoaPods too.** It reads `Podfile.lock`, so an app moving from CocoaPods to SwiftPM sees its pods and its Swift packages in one graph.
-- **A migration plan.** `depview migrate` tells, for each pod, whether it can move to Swift Package Manager, and what to do next.
+- **A migration plan.** `depview migrate` tells, for each pod, whether it can move to Swift Package Manager now, what it waits for and what to do next. `--plan` puts the moves in order, each small enough for a pull request.
 - **A health check.** Licenses from each package's license file, the heaviest dependencies, and packages that follow a branch instead of a release.
 - **Export.** Mermaid, Graphviz DOT or JSON, for docs, diagrams and CI.
 - **Made for scripts.** JSON output, `NO_COLOR` support, clear exit codes, and every error comes with a hint.
@@ -90,7 +90,7 @@ Every command takes the project as its last argument: a folder with `Package.swi
 | [`depview stats`](#stats) | How big is the graph, which licenses are in it, and what should I watch out for? |
 | [`depview export`](#export) | Can I get the graph as a diagram or as JSON? |
 | [`depview open`](#open) | Can I see the graph, click through it, and try removing something? |
-| [`depview migrate`](#migrate) | Which pods can move to Swift Package Manager, and what do I do about the others? |
+| [`depview migrate`](#migrate) | Which pods can move to Swift Package Manager, [in what order](#what-to-move-first), and what do I do about the others? |
 
 ### tree
 
@@ -150,6 +150,10 @@ GitHub draws Mermaid diagrams in Markdown files, so you can paste the output int
 
 Opens the graph as a page in your browser. Your project is on the left and the deepest packages are on the right.
 
+<p align="center">
+  <img src="Assets/open.png" alt="The page for VLC for iOS, with 24 packages: GTMSessionFetcher is chosen, every path to it from VLC is highlighted, and the panel lists the three packages that use it directly: GoogleAPIClientForREST, GoogleSignIn and GTMAppAuth." width="100%">
+</p>
+
 ```bash
 depview open
 depview open --output graph.html
@@ -169,10 +173,10 @@ The page is one HTML file. It loads nothing from the network, sends nothing, and
 Reads `Podfile.lock` and tells, for each pod, whether it can move to Swift Package Manager now, or which pod it has to wait for. Pods are grouped by status, the worst first, and every pod that can't move yet says what to do next. [`--plan`](#what-to-move-first) prints the order to move them in.
 
 <p align="center">
-  <img src="Assets/migrate.png" alt="depview migrate on ProteGO-Safe: after checking 16 pods online, 26 of 27 pods can move to Swift Package Manager now. Firebase is Unknown, with a next step, and the Ready pods have their package's URL and product." width="100%">
+  <img src="Assets/migrate.png" alt="depview migrate on VLC for iOS: after checking 7 pods online, 10 of 15 pods can move to Swift Package Manager now, and 1 more waits for OneDriveSDK. Pods that are No SwiftPM, Abandoned, Unknown or Waiting have a next step, and the Ready pods have their package's URL and product." width="100%">
 </p>
 
-The report for the lock file in depview's tests, with `--offline`, shows more statuses:
+The report for the lock file in depview's tests, with `--offline`, shows two more statuses, Partial and Local:
 
 ```text
 MyApp: 9 of 12 pods can move to Swift Package Manager now.
@@ -340,7 +344,8 @@ Every error comes with a hint for fixing it.
 
 ## Coming next
 
-- `depview browse`: an interactive screen to move through the tree, with details for the selected package.
+- A survey of how ready open-source iOS apps are for Swift Package Manager, made with `depview migrate`.
+- Swift package support for some of the pods that hold back the most apps.
 
 ## Contributing
 
