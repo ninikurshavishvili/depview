@@ -1,0 +1,56 @@
+# The apps in the survey, one on each line: repository, commit, path of its Podfile.lock.
+# Chosen on 2026-12-28, each at the last commit of its default branch that day.
+#
+# Where they come from:
+#   - the catalogue github.com/dkhamsing/open-source-ios-apps, at commit b5c4326
+#   - GitHub's search for Swift and Objective-C repositories with 100 stars or more
+#
+# An app is in the list when:
+#   - its repository is public and not archived
+#   - Podfile.lock is at the top of the repository or one folder down (for repositories from the
+#     search: at the top or in ios/)
+#   - the repository has a commit since 2024-12-28, and its Podfile.lock changed since then too.
+#     That's 24 months, after which depview calls a pod's repository inactive.
+#   - it's an app for iPhone, iPad or Apple TV that people can use, by its own description. Libraries,
+#     SDKs, demos, samples, templates and copies of another company's app are left out.
+#   - it isn't written with React Native or Flutter. Most of their pods come with the framework and
+#     its plugins, so the app can't move them by itself.
+#
+# Fit the rules, but left out by hand: OpenHRTT/wloc (fakes a device's location),
+# fanyuecheng/Pica (adult comics) and oilycn/Gnoix (collects other services' streams).
+
+aaronpk/Overland-iOS 230fe5e96a7601c2ae6219e9c516fd1b3da72d6a Podfile.lock
+altstoreio/AltStore 56854e66fef2eac32dad88dcbad1dc131d430e60 Podfile.lock
+asuc-octo/berkeley-mobile-ios 95de8b515fd64183bcd24f67c45f2651f05430ad Podfile.lock
+bither/bither-ios b929ea4737c275bcfb5313f570ea5dab6dba8f26 Podfile.lock
+cinderella-project/iMast 761bd2b7d0882f4b6489a2646af8a12db7f0f854 Podfile.lock
+davidsansome/tsurukame c73658293991e6c56e00ec699e95f0736d7968a1 ios/Podfile.lock
+deltachat/deltachat-ios 051189a4d5526da2ac869df40b30cd866fdb3ed5 Podfile.lock
+element-hq/element-ios ca8d257de5446e1c05f177d5af8bac6551dd10ec Podfile.lock
+ExistOrLive/GithubClient 7969212a8b6c938f93391d6e37666cc2c4a4c207 ZLGitHubClient/Podfile.lock
+Finb/Bark e050be4b4a8efdabaefdc74c48152f262be585ca Podfile.lock
+Finb/V2ex-Swift 961abaf290a6bea7c32d006f05d255b79d105042 Podfile.lock
+Fonta1n3/FullyNoded cf6cfb7dc30f17e4edcc05f09c61556d718f43bf Podfile.lock
+herzbube/littlego 8e2a7b80ec900e437673e37b5ede4655f079ffc9 Podfile.lock
+HuChengzhen/SwiftFastPass 6a97f632fa1d976ca6cfc5b72f34274ac948bee6 Podfile.lock
+ifrotz/iosfrotz 1da54856be3944cc5f1d7fd9cce19428ecb09594 Podfile.lock
+inaturalist/INaturalistIOS 2f12912c0715823ba0bb2a440ac8dcab9f70b3fa Podfile.lock
+jonzey231/AerioTV 0b82d855faa722e8dea5b35ce196954a9338abea Podfile.lock
+khoren93/SwiftHub 5f44f535db8768a930d8703eb67dfec2ae37edf3 Podfile.lock
+leisurehuang/Leplayer 97ff55cf9792484f401087f196f85523d7f49d9c Podfile.lock
+lionheart/Pushpin 6947a88276f8fc208b4adbb91d832d1d4ce076f0 Podfile.lock
+loopandlearn/LoopFollow a25a6b45938c98f479117a37873829893358856a Podfile.lock
+Mininglamp-OSS/octo-ios 45c4224b174a0716054430fc5b0c403a41e03ca7 Podfile.lock
+mjehrhart/viewu db043958f89e662ea9fa97128652aa313d0354a3 Podfile.lock
+monal-im/Monal 34a3f482dac11dbf926a92b73fa2af02a64982c6 Monal/Podfile.lock
+Netfilter-Com/PopulationClock 0e8e4b60f56a4bd61c371e081a9c9365bf1f9c8a Podfile.lock
+netless-io/flat-iOS 18fe31c0c765c9ecf6dfe7d17e9dfd5122a51dce Podfile.lock
+Panway/PandaNote 179fc1205c51e6d710d3bfe62ccd92586fdbf1f5 Podfile.lock
+Psiphon-Inc/psiphon-ios-vpn 4ededcfdd6dcd1dbb0bcb4db97154435be2e1138 Podfile.lock
+rileytestut/Delta 5331b81c593d3fed20acfaea4d4465c993c60f71 Podfile.lock
+soramitsu/fearless-iOS 9bc4757df219589202809a6afd86603279e46229 Podfile.lock
+tinode/ios a4db1251549c40b7aa4f269cd79234eb4c07baff Podfile.lock
+trientran/oriental-herb-lens ee637101dd229ef1c44c76c676b72c7b082a136f iosApp/Podfile.lock
+videolan/vlc-ios b4dd91940485d789c6c036c8f70067653d5b2bdd Podfile.lock
+vinhnx/Clendar 56128a0eebb8d41078590060283591f5bc1e84c1 Podfile.lock
+walktalkmeditate/pilgrim-ios 22fd7d5c0b2c1e6bb69f82d65c1dec436d1db4a3 Podfile.lock
