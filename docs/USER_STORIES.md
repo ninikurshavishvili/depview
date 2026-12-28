@@ -17,10 +17,10 @@ Testing test, named in the task.
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
 | M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Backlog |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
-| M8 | `migrate` tells what moves now and what waits; `--plan` | US-10, US-11 | — | Backlog |
-| M9 | Slow runs say what they're doing and leave no files | US-12 | — | Backlog |
-| M10 | `depview open`: the graph as an interactive page | US-13, US-14 | — | Backlog |
-| M11 | Join the three and release | — | **v1.5.0** | Backlog |
+| M8 | `migrate` tells what moves now and what waits; `--plan` | US-10, US-11 | — | Done |
+| M9 | Slow runs say what they're doing and leave no files | US-12 | — | Done |
+| M10 | `depview open`: the graph as an interactive page | US-13, US-14 | — | Done |
+| M11 | Join the three and release | — | **v1.5.0** | In progress |
 
 M5 ships before M4: `migrate` is useful offline, and the README already explains
 it, so people get it in v1.3.0. The online checks follow in v1.4.0.
@@ -374,8 +374,8 @@ Requirements: `FR-23`
 
 | Task | Description | Status |
 | --- | --- | --- |
-| T-50 | The page shows waiting pods and what they wait for (`waitsFor`), with a test | Backlog |
-| T-51 | Run all commands on VLC, Element, Eigen and a Swift package; compare `migrate`'s numbers with the page | Backlog |
-| T-52 | Record `migrate.png` again and add an image of the page (`D-14`) | Backlog |
-| T-53 | Sort the CHANGELOG, update the Roadmap and "Coming next", version string | Backlog |
+| T-50 | The page shows waiting pods and what they wait for (`waitsFor`), with a test | Done |
+| T-51 | Run all commands on VLC, Element, Eigen and a Swift package; compare `migrate`'s numbers with the page | Done |
+| T-52 | Record `migrate.png` again and add an image of the page (`D-14`) | Done |
+| T-53 | Sort the CHANGELOG, update the Roadmap and "Coming next", version string | Done |
 | T-54 | Tag `v1.5.0`, GitHub release, Homebrew formula, after Nini's OK | Backlog |
