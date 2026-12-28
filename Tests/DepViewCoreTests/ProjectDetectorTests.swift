@@ -141,4 +141,13 @@ struct ProjectDetectorTests {
             try ProjectDetector.detect(folder)
         }
     }
+
+    // Listing a folder doesn't follow a link by itself, so depview saw only the Podfile.lock.
+    @Test func followsALinkToAFolder() throws {
+        let demo = try DemoProject(pods: true)
+        defer { demo.remove() }
+        let link = demo.folder.appendingPathComponent("Link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: demo.folder)
+        #expect(try ProjectDetector.detect(link) == .xcode(link.appendingPathComponent("Demo.xcodeproj")))
+    }
 }
