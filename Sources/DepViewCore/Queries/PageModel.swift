@@ -291,11 +291,12 @@ extension PageModel {
         public let groups: [Group]
     }
 
-    /// The pods with one status.
+    /// The pods with one status. Ready pods that have to wait are a group of their own.
     public struct Group: Encodable, Equatable, Sendable {
         /// "✓ Ready".
         public let label: String
         public let status: MigrationStatus
+        public let isWaiting: Bool
         public let count: Int
         public let advice: [Advice]
     }
@@ -327,18 +328,20 @@ extension PageModel.Migration {
             let text = Self.withoutPrivateFolders(item, root: root)
             return (item: item, advice: PageModel.Advice(
                 pods: [PageModel.Pod(name: item.pod, version: item.version, package: places[item.pod])],
-                reason: text.reason,
+                reason: item.waitsFor.isEmpty ? text.reason : MigrationRenderer.details(item),
                 nextStep: isUnchecked ? "Run depview migrate to look online, then depview open again." : text.nextStep,
                 link: PageModel.publicLink(item.packageURL)))
         }
         summary = MigrationRenderer.summary(MigrationReport(project: project, items: report.items))
         hasUnchecked = report.items.contains { $0.status == .unknown && checks.unchecked.contains($0.pod) }
-        // M11 (T-50) adds waiting pods here, and nowhere else in the model: the Ready items with
-        // something in MigrationItem.waitsFor go into a "» Waiting" group of their own before Ready.
-        groups = MigrationStatus.allCases.compactMap { status in
-            let advice = entries.filter { $0.item.status == status }.map(\.advice)
-            return advice.isEmpty ? nil : PageModel.Group(label: status.label, status: status, count: advice.count,
-                                                          advice: Self.sharing(advice))
+        // The report is sorted, so each label's first item says where its group goes.
+        var labels: [String] = []
+        for item in report.items where !labels.contains(item.label) { labels.append(item.label) }
+        groups = labels.compactMap { label in
+            let group = entries.filter { $0.item.label == label }
+            guard let first = group.first?.item else { return nil }
+            return PageModel.Group(label: label, status: first.status, isWaiting: !first.waitsFor.isEmpty,
+                                   count: group.count, advice: Self.sharing(group.map(\.advice)))
         }
     }
 
@@ -357,8 +360,7 @@ extension PageModel.Migration {
 
     /// A local pod's folder is shown the way the Podfile has it, like "../MyLib". One that's far
     /// from the project would spell out folders of this Mac, the home folder among them, so
-    /// it's only named (NFR-08). So is an absolute path, which `PodsLoader` puts under the
-    /// project's folder: "Users/nini/MyLib".
+    /// it's only named (NFR-08).
     private static func withoutPrivateFolders(_ item: MigrationItem, root: String) -> (reason: String, nextStep: String) {
         guard item.status == .local else { return (item.reason, item.nextStep) }
         let path = item.reason
@@ -366,8 +368,7 @@ extension PageModel.Migration {
         let up = steps.prefix { $0 == ".." }.count
         // What both share has to be at least as deep as /Users/name.
         let isFar = up > 0 && root.split(separator: "/").count - up < 2
-        let isAbsolute = steps.count > 2 && ["Users", "Volumes"].contains(steps[0])
-        guard isFar || isAbsolute, let name = steps.last else { return (path, item.nextStep) }
+        guard isFar, let name = steps.last else { return (path, item.nextStep) }
         return ("\(name), a folder on the Mac this page is from", item.nextStep.replacingOccurrences(of: path, with: name))
     }
 }

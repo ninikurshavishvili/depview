@@ -98,7 +98,7 @@ public struct MigrationRenderer: Sendable {
 
     /// Why a pod has its status, or for a waiting pod, what it waits for: that matters first, and
     /// its next step says what to add later.
-    private static func details(_ item: MigrationItem) -> String {
+    static func details(_ item: MigrationItem) -> String {
         item.waitsFor.isEmpty ? item.reason : "waits for " + MigrationAdvisor.shortList(item.waitsFor)
     }
 
