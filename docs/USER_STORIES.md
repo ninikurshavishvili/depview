@@ -15,7 +15,7 @@ Testing test, named in the task.
 | M3 | `depview migrate`, offline: mapping table and report | US-04, US-05 | — | Done |
 | M4 | Online checks, cache, CI gate | US-06, US-07 | **v1.4.0** | Done |
 | M5 | Release: README, recording, Homebrew | — | **v1.3.0** | Done |
-| M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | In progress |
+| M6 | Survey of open-source apps, write-up, LinkedIn post | US-08 | — | Done |
 | M7 | Swift package support contributed to pods that need it | US-09 | — | Backlog |
 | M8 | `migrate` tells what moves now and what waits; `--plan` | US-10, US-11 | — | Done |
 | M9 | Slow runs say what they're doing and leave no files | US-12 | — | Done |
@@ -215,7 +215,7 @@ Requirements: `FR-16`
 | --- | --- | --- |
 | T-28 | Choose the repository list (public, maintained, `Podfile.lock` committed), pin SHAs | Done |
 | T-29 | Survey script and results write-up | Done |
-| T-30 | LinkedIn post draft in `docs/survey/linkedin-post.md` | Backlog |
+| T-30 | LinkedIn post draft in `docs/survey/linkedin-post.md` | Done |
 
 ## M7 — Contribute upstream
 
