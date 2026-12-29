@@ -100,7 +100,7 @@ Pods that can't move yet in more than one app, at most 15. "Pods it holds back" 
 
 ### Every app
 
-"Can't yet" is every pod that isn't Ready.
+"Can't yet" is every pod that can't move now and isn't Waiting.
 
 {table(["App", "Pods", "Can move now", "Share", "Waiting", "Can't yet"], rows)}
 
