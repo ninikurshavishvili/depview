@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="57% of the pods in 35 open-source iOS apps can move to Swift Package Manager now">
+<!-- Written by Scripts/survey/run.sh. Change the script, not this file. -->
+<style>
+text { font-family: -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #191919; }
+.title { font-size: 48px; font-weight: 700; }
+.name { font-size: 30px; font-weight: 600; }
+.value { font-size: 32px; font-weight: 600; }
+.quiet { font-size: 25px; font-weight: 400; fill: #666666; }
+</style>
+<rect width="1200" height="1200" fill="#ffffff"/>
+<text x="70" y="105" class="title">57% of the pods in 35 open-source iOS apps</text>
+<text x="70" y="165" class="title">can move to Swift Package Manager now</text>
+<text x="70" y="268" class="name">Can move now<tspan class="quiet" dx="14">has a Swift package, and nothing is in the way</tspan></text>
+<path d="M70 286h856.0a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-856.0z" fill="#257de0"/>
+<text x="946.0" y="315" class="value">57%</text>
+<text x="70" y="386" class="name">Abandoned<tspan class="quiet" dx="14">no Swift package, and archived or unchanged for 2 years</tspan></text>
+<path d="M70 404h201.8a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-201.8z" fill="#a3a3a3"/>
+<text x="291.8" y="433" class="value">14%</text>
+<text x="70" y="504" class="name">Waiting<tspan class="quiet" dx="14">has a Swift package, but a pod that can't move needs it</tspan></text>
+<path d="M70 522h194.5a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-194.5z" fill="#a3a3a3"/>
+<text x="284.5" y="551" class="value">13%</text>
+<text x="70" y="622" class="name">Partial<tspan class="quiet" dx="14">only after a major update, on a branch, or in part</tspan></text>
+<path d="M70 640h98.9a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-98.9z" fill="#a3a3a3"/>
+<text x="188.9" y="669" class="value">7%</text>
+<text x="70" y="740" class="name">Unknown<tspan class="quiet" dx="14">depview couldn't tell</tspan></text>
+<path d="M70 758h52.4a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-52.4z" fill="#a3a3a3"/>
+<text x="142.4" y="787" class="value">4%</text>
+<text x="70" y="858" class="name">No SwiftPM<tspan class="quiet" dx="14">no Swift package yet</tspan></text>
+<path d="M70 876h42.6a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-42.6z" fill="#a3a3a3"/>
+<text x="132.6" y="905" class="value">3%</text>
+<text x="70" y="976" class="name">Local<tspan class="quiet" dx="14">the app's own code, in its repository</tspan></text>
+<path d="M70 994h23.0a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-23.0z" fill="#a3a3a3"/>
+<text x="113.0" y="1023" class="value">2%</text>
+<text x="70" y="1112" class="quiet">611 pods in 35 apps that still commit a Podfile.lock. This sample only, not all iOS apps.</text>
+<text x="70" y="1148" class="quiet">Made with depview migrate 1.5.0 on 2026-12-29.</text>
+</svg>

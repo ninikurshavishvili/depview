@@ -1,4 +1,4 @@
-"""Turns the reports run.sh collected into results.json and the write-up.
+"""Turns the reports run.sh collected into results.json, the write-up and its chart.
 
 Usage: write_up.py <folder with apps.tsv and reports/> <folder for the results> <depview's version>
 """
@@ -11,6 +11,14 @@ import sys
 
 NAMES = {"now": "Can move now", "waiting": "Waiting", "partial": "Partial", "local": "Local",
          "no-swiftpm": "No SwiftPM", "abandoned": "Abandoned", "unknown": "Unknown"}
+# For the chart, which people also see without the README.
+MEANINGS = {"now": "has a Swift package, and nothing is in the way",
+            "waiting": "has a Swift package, but a pod that can't move needs it",
+            "partial": "only after a major update, on a branch, or in part",
+            "local": "the app's own code, in its repository",
+            "no-swiftpm": "no Swift package yet",
+            "abandoned": "no Swift package, and archived or unchanged for 2 years",
+            "unknown": "depview couldn't tell"}
 
 
 def group(pod):
@@ -28,6 +36,39 @@ def table(header, rows):
     # The first column is text, the others are numbers.
     lines = [header, ["---"] + ["---:"] * (len(header) - 1)] + rows
     return "\n".join("| " + " | ".join(str(cell) for cell in line) + " |" for line in lines)
+
+
+def chart(counts, apps, version, today):
+    """One bar for each status, the longest first. It has its own background, so it also reads in dark mode."""
+    whole = sum(counts.values())
+    order = sorted(NAMES, key=lambda key: -counts[key])
+    bars = []
+    for row, key in enumerate(order):
+        top = 268 + 118 * row
+        width = max(860 * counts[key] / counts[order[0]], 4)
+        # Round at the end, square where the bar starts.
+        bars.append(f"""<text x="70" y="{top}" class="name">{NAMES[key]}<tspan class="quiet" dx="14">{MEANINGS[key]}</tspan></text>
+<path d="M70 {top + 18}h{width - 4:.1f}a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-{width - 4:.1f}z" fill="{"#257de0" if key == "now" else "#a3a3a3"}"/>
+<text x="{70 + width + 16:.1f}" y="{top + 47}" class="value">{percent(counts[key], whole)}</text>""")
+    title = f"{percent(counts['now'], whole)} of the pods in {apps} open-source iOS apps can move to Swift Package Manager now"
+    first, second = title.split(" can ")
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="{title}">
+<!-- Written by Scripts/survey/run.sh. Change the script, not this file. -->
+<style>
+text {{ font-family: -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #191919; }}
+.title {{ font-size: 48px; font-weight: 700; }}
+.name {{ font-size: 30px; font-weight: 600; }}
+.value {{ font-size: 32px; font-weight: 600; }}
+.quiet {{ font-size: 25px; font-weight: 400; fill: #666666; }}
+</style>
+<rect width="1200" height="1200" fill="#ffffff"/>
+<text x="70" y="105" class="title">{first}</text>
+<text x="70" y="165" class="title">can {second}</text>
+{chr(10).join(bars)}
+<text x="70" y="1112" class="quiet">{whole} pods in {apps} apps that still commit a Podfile.lock. This sample only, not all iOS apps.</text>
+<text x="70" y="1148" class="quiet">Made with depview migrate {version} on {today}.</text>
+</svg>
+"""
 
 
 def main(work, output, version):
@@ -75,6 +116,8 @@ def main(work, output, version):
     blockers = table(["Pod", "Apps", "Pods it holds back", "Status"],
                      [[f"`{name}`", len(entry["apps"]), entry["holds"], ", ".join(sorted(entry["groups"]))]
                       for name, entry in top]) if top else "No pod stands in the way in more than one app."
+    summary = "Bar chart of the pods by status: " + ", ".join(
+        f"{NAMES[key]} {percent(counts[key], len(every))}" for key in sorted(NAMES, key=lambda key: -counts[key]))
     text = f"""# Can open-source iOS apps leave CocoaPods? {today:%B %Y}
 
 <!-- Written by Scripts/survey/run.sh. Change the script, not this file. -->
@@ -87,6 +130,8 @@ def main(work, output, version):
 - {counts["now"]} of {len(every)} pods ({percent(counts["now"], len(every))}) can move to Swift Package Manager now. The same pod in two apps counts twice; there are {len(names)} different pods.
 - In {done} of {len(apps)} apps, every pod can move now.
 - In the middle app, {statistics.median(shares):.0%} of the pods can move now.
+
+![{summary}]({today:%Y-%m}-cocoapods.svg)
 
 {table(["Status", "Pods", "Share"], [[NAMES[key], counts[key], percent(counts[key], len(every))] for key in NAMES])}
 
@@ -126,7 +171,8 @@ Pods that can't move yet in more than one app, at most 15. "Pods it holds back" 
     (output / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
     page = output / f"{today:%Y-%m}-cocoapods.md"
     page.write_text(text)
-    print(f"Wrote {page} and {output / 'results.json'}")
+    page.with_suffix(".svg").write_text(chart(counts, len(apps), version, today))
+    print(f"Wrote {page}, its chart and {output / 'results.json'}")
 
 
 main(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3])

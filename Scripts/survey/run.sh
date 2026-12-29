@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs `depview migrate --json` on every app in repos.txt, at its pinned commit, and writes
-# docs/survey/results.json and docs/survey/<year>-<month>-cocoapods.md.
+# docs/survey/results.json and docs/survey/<year>-<month>-cocoapods.md, with its chart next to it.
 #
 # It gets only the files depview needs from each repository (Podfile.lock and Package.swift), in a
 # temporary folder. GitHub answers 60 requests an hour without a token. If that isn't enough, the
