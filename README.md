@@ -226,6 +226,8 @@ When three or more pods are Unknown for the same reason, or wait for the same po
 
 `--markdown` prints a table to paste into an issue or a pull request, `--json` prints the report for scripts, and `--verbose` adds the next step for ready pods too. In the JSON, a waiting pod's `status` is `ready`, and `waitsFor` lists the pods that hold it back; it's empty for a pod that can move now.
 
+For comparison: in 35 open-source apps checked in December 2026, 57% of the pods could move. [The survey](docs/survey/2026-12-cocoapods.md) has the method, the limits and every app.
+
 #### What to move first
 
 `depview migrate --plan` turns the report into steps that can each be a pull request of their own. This is the plan for another lock file in depview's tests, with `--offline`:
@@ -344,7 +346,6 @@ Every error comes with a hint for fixing it.
 
 ## Coming next
 
-- A survey of how ready open-source iOS apps are for Swift Package Manager, made with `depview migrate`.
 - Swift package support for some of the pods that hold back the most apps.
 
 ## Contributing
