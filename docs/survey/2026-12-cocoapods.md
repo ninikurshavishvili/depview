@@ -11,6 +11,8 @@
 - In 7 of 35 apps, every pod can move now.
 - In the middle app, 62% of the pods can move now.
 
+![Bar chart of the pods by status: Can move now 57%, Abandoned 14%, Waiting 13%, Partial 7%, Unknown 4%, No SwiftPM 3%, Local 2%](2026-12-cocoapods.svg)
+
 | Status | Pods | Share |
 | --- | ---: | ---: |
 | Can move now | 351 | 57% |
